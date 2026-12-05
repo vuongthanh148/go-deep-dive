@@ -130,6 +130,33 @@ footer{max-width:var(--reading);margin:70px auto 0;padding-top:20px;border-top:1
 .external-playground-card p{margin:7px 0 14px;color:#5d6d7e}
 .playground-launch{display:inline-block;margin:4px 0 10px;padding:10px 16px;border-radius:7px;background:#245f9e;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
 .playground-launch:hover{background:#194c80;text-decoration:none}
+.pointer-intro{margin-bottom:12px;color:#506174}
+.pointer-analogy{padding:12px 15px;margin:14px 0 18px;border-radius:7px;background:#f1f6fa;border-left:3px solid #4b83ad;color:#40556b;font-size:13px;line-height:1.65}
+.pointer-controls{align-items:end}
+.pointer-steps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.pointer-step{padding:14px;border:1px solid #dce4eb;border-radius:8px;background:#fff;opacity:.78}
+.pointer-step.active{opacity:1;border-color:#7ea8ca;background:#f5f9fc;box-shadow:0 0 0 2px rgba(49,111,161,.07)}
+.pointer-step-label{font-size:10px;font-weight:800;letter-spacing:.07em;color:#52718d}
+.pointer-step p{font-size:12px;line-height:1.6;margin:8px 0 12px;color:#536476}
+.pointer-step button{font-size:12px}
+.pointer-step button:disabled{opacity:.45;cursor:not-allowed}
+.pointer-board{margin-top:16px;padding:15px;border:1px solid #d8e1e8;border-radius:8px;background:#fff}
+.pointer-board-title{font-size:10px;font-weight:800;letter-spacing:.1em;color:#7a8998;margin-bottom:10px}
+.pointer-flow-list{display:grid;gap:7px}
+.pointer-flow-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(90px,1fr) 22px minmax(85px,1fr);gap:8px;align-items:center;padding:8px 10px;border-radius:6px;background:#f6f8fa;font-size:12px}
+.pointer-owner{color:#607184}
+.pointer-flow-row code{justify-self:start;background:#eaf0f5;color:#2d4a65;padding:4px 7px}
+.pointer-arrow{font-size:18px;text-align:center;color:#3679a6}
+.pointer-target{color:#236b4a;font-weight:750}
+.scalar-row{background:#fff8ec}
+.scalar-row .pointer-target{color:#9a6b1c}
+.pointer-memory{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pointer-memory-cell{flex:1;min-width:180px;padding:12px;border:1px solid #c8d9ce;background:#f1f7f3;border-radius:7px;display:flex;flex-direction:column;gap:4px}
+.pointer-memory-cell span{font-size:11px;color:#5e7568}
+.pointer-memory-cell strong{font-size:19px;color:#245f43}
+.pointer-memory-cell small{font-size:10px;color:#6b7c72;line-height:1.5}
+.pointer-explanation{margin-top:12px;padding:12px 14px;border-left:3px solid #28649b;background:#f2f6fa;color:#40566c;font-size:13px;line-height:1.65;border-radius:0 6px 6px 0}
+@media(max-width:700px){.pointer-steps{grid-template-columns:1fr}.pointer-flow-row{grid-template-columns:1fr 1fr 18px 1fr;gap:5px;font-size:11px}.pointer-owner{font-size:10px}.pointer-memory-cell{min-width:130px}}
 </style>
 </head>
 <body>
@@ -277,15 +304,40 @@ func main() {
 <h3>Biến con trỏ và dữ liệu được trỏ tới là hai đối tượng khác nhau</h3>
 <p>Gán <code>*p = 7</code> thay đổi object mà p trỏ tới. Gán <code>p = another</code> thay đổi chính biến pointer p, không tự động thay đổi pointer variable ở caller nếu pointer đó chỉ được truyền bằng value.</p>
 <div class="interactive" id="pointerLab">
-<h3>Mô phỏng hoạt động của con trỏ</h3>
-<p class="small">Thử sửa bản copy của value, copy pointer và dereference pointer để thấy hai lớp dữ liệu khác nhau.</p>
-<div class="controls">
-<label class="field">Giá trị ban đầu x<input id="ptrX" type="number" value="10"/></label>
-<label class="field">Giá trị gán qua pointer<input id="ptrSet" type="number" value="42"/></label>
-<button class="action" id="ptrRun">Run simulation</button>
-<button class="action secondary" id="ptrReset">Reset</button>
+<h3>Mô phỏng: Con trỏ là địa chỉ, không phải bản sao dữ liệu</h3>
+<p class="pointer-intro">Hãy theo dõi riêng hai thứ: <strong>biến con trỏ</strong> (giữ địa chỉ) và <strong>ô nhớ x</strong> (giữ số nguyên). Khi hai con trỏ giữ cùng địa chỉ, chúng cùng truy cập một ô nhớ.</p>
+<div class="pointer-analogy"><strong>Hình dung đơn giản:</strong> p và q giống như hai tờ giấy cùng ghi một địa chỉ nhà. Viết thêm một tờ giấy không tạo ra căn nhà thứ hai. Muốn thay đổi căn nhà, ta đi theo địa chỉ và sửa dữ liệu ở đó.</div>
+<div class="controls pointer-controls">
+<label class="field">Giá trị ban đầu của x<input id="ptrX" type="number" value="10"/></label>
+<label class="field">Giá trị ghi qua *q<input id="ptrSet" type="number" value="42"/></label>
+<label class="field">Giá trị ghi vào other<input id="ptrOtherSet" type="number" value="7"/></label>
 </div>
-<div aria-live="polite" class="sim-output" id="ptrResult"></div>
+<div class="pointer-steps">
+<div class="pointer-step active" id="pointerStepOne">
+<div class="pointer-step-label">BƯỚC 1 · COPY POINTER VÀ DEREFERENCE</div>
+<p><code>q := fnPtr</code> copy địa chỉ. Sau đó <code>*q = ...</code> đi tới ô nhớ x và thay đổi giá trị của x.</p>
+<button class="action" id="ptrStep1">Bước 1: ghi giá trị mới vào x qua q</button>
+</div>
+<div class="pointer-step" id="pointerStepTwo">
+<div class="pointer-step-label">BƯỚC 2 · GÁN LẠI BIẾN CON TRỎ</div>
+<p><code>q = &amp;other</code> chỉ đổi địa chỉ nằm trong q. <code>fnPtr</code> và <code>callerPtr</code> vẫn giữ địa chỉ của x.</p>
+<button class="action secondary" id="ptrStep2" disabled>Bước 2: cho q trỏ sang other</button>
+</div>
+</div>
+<div class="pointer-board" aria-live="polite">
+<div class="pointer-board-title">SƠ ĐỒ SAU THAO TÁC</div>
+<div class="pointer-flow-list">
+<div class="pointer-flow-row"><span class="pointer-owner">Ở caller</span><code>callerPtr</code><span class="pointer-arrow">→</span><strong class="pointer-target" id="ptrCallerTarget">x</strong></div>
+<div class="pointer-flow-row"><span class="pointer-owner">Tham số hàm</span><code>fnPtr</code><span class="pointer-arrow">→</span><strong class="pointer-target" id="ptrParamTarget">x</strong></div>
+<div class="pointer-flow-row"><span class="pointer-owner">Bản copy trong hàm</span><code>q</code><span class="pointer-arrow">→</span><strong class="pointer-target" id="ptrCopyTarget">x</strong></div>
+<div class="pointer-flow-row scalar-row"><span class="pointer-owner">Bản copy số nguyên</span><code>copiedValue</code><span class="pointer-arrow">=</span><strong class="pointer-target" id="ptrCopiedValue">10</strong></div>
+</div>
+<div class="pointer-memory">
+<div class="pointer-memory-cell"><span>Ô nhớ của x</span><strong>x = <span id="ptrXDisplay">10</span></strong><small id="ptrXNote">callerPtr, fnPtr và q cùng trỏ tới ô này</small></div>
+<div class="pointer-memory-cell" id="ptrOtherCell" hidden><span>Ô nhớ khác</span><strong>other = <span id="ptrOtherDisplay">99</span></strong><small>Chỉ q trỏ tới ô này sau khi được gán lại</small></div>
+</div>
+</div>
+<div class="pointer-explanation" id="ptrExplanation">Ban đầu, callerPtr trỏ tới x. Khi gọi hàm, fnPtr nhận bản copy của địa chỉ. copiedValue là bản copy riêng của số nguyên đang nằm trong x.</div>
 </div>
 <h3>Khi nào nên dùng con trỏ?</h3>
 <ul><li>Khi method/function cần mutate object caller đang sở hữu.</li><li>Khi nil có ý nghĩa trong API như trạng thái “không có giá trị”.</li><li>Khi cần identity ổn định của một object hoặc tránh copy struct lớn đã được profiling xác nhận.</li></ul>
@@ -831,25 +883,66 @@ go build -gcflags="-m" .</code></pre></div>
     });
   });
 
-  // Pointer value/reference experiment.
-  function runPointer(){
-    const original = Number($("ptrX").value || 0);
-    const changed = Number($("ptrSet").value || 0);
-    const copiedValue = original;
-    let x = original;
-    const p = { address: "x@0x100", get: () => x, set: (v) => { x = v; } };
-    const q = p; // copy pointer value: same referenced cell
-    const before = `Initial: x=${x}; copiedValue=${copiedValue}; p and q both point to x`;
-    q.set(changed);
-    const after = `After *q = ${changed}: x=${x}; *p=${p.get()}; *q=${q.get()}`;
-    $("ptrResult").textContent = before + "\n" + after +
-      `\nA separate integer copy remains ${copiedValue}. Pointer copy does not clone the target object.`;
-  }
-  $("ptrRun").addEventListener("click", runPointer);
-  $("ptrReset").addEventListener("click", () => {
-    $("ptrX").value = 10; $("ptrSet").value = 42; runPointer();
-  });
-  runPointer();
+  // Pointer lab: tách biến giữ địa chỉ khỏi ô nhớ được trỏ tới.
+  (function initPointerLab(){
+    const state = { initial: 10, x: 10, copiedValue: 10, other: 99, qPointsToOther: false, step: 0 };
+    const readNumber = (id, fallback) => {
+      const value = Number($(id).value);
+      return Number.isFinite(value) ? value : fallback;
+    };
+    function renderPointerState(){
+      $("ptrCallerTarget").textContent = "x";
+      $("ptrParamTarget").textContent = "x";
+      $("ptrCopyTarget").textContent = state.qPointsToOther ? "other" : "x";
+      $("ptrCopiedValue").textContent = String(state.copiedValue);
+      $("ptrXDisplay").textContent = String(state.x);
+      $("ptrOtherDisplay").textContent = String(state.other);
+      $("ptrOtherCell").hidden = !state.qPointsToOther;
+      $("ptrXNote").textContent = state.qPointsToOther
+        ? "callerPtr và fnPtr vẫn trỏ tới x"
+        : "callerPtr, fnPtr và q cùng trỏ tới ô này";
+      $("pointerStepOne").classList.add("active");
+      $("pointerStepTwo").classList.toggle("active", state.step >= 2);
+      $("ptrStep2").disabled = state.step < 1 || state.step >= 2;
+
+      if (state.step === 0) {
+        $("ptrExplanation").textContent =
+          "Ban đầu: callerPtr trỏ tới x. Khi gọi hàm, fnPtr nhận bản copy của địa chỉ. q := fnPtr lại copy địa chỉ đó; còn copiedValue := *fnPtr copy riêng con số đang nằm trong x.";
+      } else if (state.step === 1) {
+        $("ptrExplanation").textContent =
+          "Sau *q = " + state.x + ": q đi theo địa chỉ của x và ghi vào chính ô nhớ đó. Vì callerPtr và fnPtr cũng trỏ tới x, cả hai đều đọc được " + state.x + ". copiedValue vẫn là " + state.copiedValue + " vì nó là một bản sao số nguyên độc lập.";
+      } else {
+        $("ptrExplanation").textContent =
+          "Sau q = &other: chỉ biến q được đổi sang địa chỉ của other. callerPtr và fnPtr không bị đổi. Vì vậy *q = " + state.other + " chỉ sửa other; x vẫn là " + state.x + " và copiedValue vẫn là " + state.copiedValue + ".";
+      }
+    }
+    function resetPointer(){
+      state.initial = readNumber("ptrX", 10);
+      state.x = state.initial;
+      state.copiedValue = state.initial;
+      state.other = 99;
+      state.qPointsToOther = false;
+      state.step = 0;
+      renderPointerState();
+    }
+    $("ptrStep1").addEventListener("click", () => {
+      if (state.step !== 0) return;
+      state.x = readNumber("ptrSet", 42);
+      state.step = 1;
+      renderPointerState();
+    });
+    $("ptrStep2").addEventListener("click", () => {
+      if (state.step !== 1) return;
+      state.qPointsToOther = true; // q = &other; callerPtr and fnPtr remain unchanged.
+      state.other = readNumber("ptrOtherSet", 7);
+      state.step = 2;
+      renderPointerState();
+    });
+    ["ptrX", "ptrSet", "ptrOtherSet"].forEach(id => {
+      $(id).addEventListener("change", resetPointer);
+    });
+    resetPointer();
+  })();
 
   // Slice simulator. Capacity growth after allocation is intentionally illustrative.
   let current = null;

@@ -209,6 +209,7 @@ func main() {
 <span>Phím tắt: Ctrl/⌘ + Enter để chạy</span>
 <a href="https://go.dev/play/" rel="noopener" target="_blank">Mở Go Playground chính thức ↗</a>
 </div>
+<div class="playground-footnote" id="go-origin-info" style="padding:0 16px 12px;margin:0">Đang xác định origin của trang…</div>
 </div>
 <p class="playground-footnote">Để nút Chạy hoạt động, hãy khởi động server Go đi kèm bộ tài liệu và mở bài học tại http://localhost:8080. Không mở file HTML bằng cách nhấp đúp vì khi đó endpoint /compile sẽ không tồn tại cùng nguồn.</p>
 </section>
@@ -1011,6 +1012,15 @@ go build -gcflags="-m" .</code></pre></div>
   const reset = document.getElementById("go-reset");
   if (!source || !output || !status || !run || !reset) return;
   const initial = source.value;
+  const query = new URLSearchParams(window.location.search);
+  const isLocalLesson = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  const compileEndpoint = query.get("compileEndpoint") ||
+    (isLocalLesson ? "/compile" : "http://localhost:8080/compile");
+  const originInfo = document.getElementById("go-origin-info");
+  if (originInfo) {
+    originInfo.textContent = "Preview origin: " + window.location.origin +
+      " · Compile endpoint: " + compileEndpoint;
+  }
   function setStatus(text){ status.textContent = text; }
   async function execute(){
     const code = source.value;
@@ -1021,12 +1031,16 @@ go build -gcflags="-m" .</code></pre></div>
     setStatus("Đang biên dịch");
     try {
       const body = new URLSearchParams({body: code, version: "2"});
-      const response = await fetch("/compile", {
+      const response = await fetch(compileEndpoint, {
         method: "POST",
         headers: {"Content-Type":"application/x-www-form-urlencoded"},
         body: body.toString()
       });
-      if (!response.ok) throw new Error("Dịch vụ trả về HTTP " + response.status);
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 500);
+        throw new Error("HTTP " + response.status + " từ " + compileEndpoint +
+          (detail ? ": " + detail : ""));
+      }
       const result = await response.json();
       let text = "";
       if (result.Errors) text += result.Errors;
@@ -1045,11 +1059,13 @@ go build -gcflags="-m" .</code></pre></div>
       }
     } catch (err) {
       output.classList.add("error");
-      const isCors = err instanceof TypeError;
-      output.textContent = isCors
-        ? "Không thể kết nối tới endpoint /compile. Hãy chắc chắn bạn đã mở giáo trình qua http://localhost:8080 và server Go đang chạy."
-        : "Không thể chạy chương trình: " + err.message + "\nHãy kiểm tra server Go đang chạy tại localhost:8080.";
-      setStatus(isCors ? "Bị chặn bởi CORS" : "Không kết nối được");
+      const isNetworkError = err instanceof TypeError;
+      output.textContent = isNetworkError
+        ? "Trình duyệt không cho phép kết nối tới " + compileEndpoint +
+          ". Nếu đang ở ChatGPT Preview, hãy kiểm tra quyền network access của Preview và quyền Local Network/Loopback Network trong Edge. Nếu Preview là iframe sandbox, host có thể không cấp quyền truy cập localhost. Dùng http://localhost:8080 trong tab riêng để kiểm tra."
+        : "Không thể chạy chương trình: " + err.message +
+          "\nNếu server trả HTTP 403, hãy thêm đúng Preview origin vào PLAYGROUND_ALLOWED_ORIGINS rồi khởi động lại server.";
+      setStatus(isNetworkError ? "Network access bị chặn" : "Không kết nối được");
     } finally {
       run.disabled = false;
       run.textContent = "▶ Chạy";

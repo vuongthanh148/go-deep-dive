@@ -29,16 +29,11 @@ Xem [lộ trình chi tiết](course/24-week-curriculum.md) và [quy chuẩn so s
 
 Mở [Go-Lesson-01-Memory-Model.html](docs/lessons/phase-01/Go-Lesson-01-Memory-Model.html) trong trình duyệt. Tài liệu dùng tiếng Việt, có mục lục bên trái, sơ đồ, ví dụ và phần so sánh Go–Node.js.
 
-### 2. Chạy editor Go local
+### 2. Thực hành code Go
 
-Yêu cầu Go 1.23+ và kết nối Internet để gửi code đến dịch vụ Go Playground.
+Mở [Go Playground chính thức](https://go.dev/play/) trong tab riêng. Ở mỗi ví dụ trong HTML, nhấn **Sao chép mã**, dán vào Playground rồi nhấn **Run**. Không cần chạy server local, cấu hình CORS hay HTTPS tunnel cho cách học này.
 
-```bash
-cd playground
-go run .
-```
-
-Mở http://localhost:8080. Không mở HTML bằng cách nhấp đúp; cần truy cập qua local server để trang và endpoint `/compile` cùng origin. Hướng dẫn chi tiết ở [playground/README.md](playground/README.md).
+Với các bài nhiều file, benchmark, profiling, networking hoặc cần truy cập tài nguyên máy, hãy chạy chương trình local bằng Go toolchain theo hướng dẫn của bài học. Thư mục `playground/` chứa proxy local thử nghiệm, không bắt buộc cho lộ trình thông thường.
 
 ### 3. Làm bài tập
 

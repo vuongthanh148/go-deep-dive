@@ -123,27 +123,13 @@ footer{max-width:var(--reading);margin:70px auto 0;padding-top:20px;border-top:1
 @media print { .playground-section { display:none; } }
 
 
-.embedded-go-editor{border:1px solid #d5dde7;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(25,45,70,.05)}
-.embedded-go-toolbar,.embedded-go-output-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#eef3f8;border-bottom:1px solid #d5dde7}
-.embedded-go-toolbar small{display:block;color:#758397;font-size:.78rem;margin-top:3px}
-.embedded-go-actions{display:flex;gap:8px}
-.embedded-go-actions button{border:1px solid #cbd5e1;border-radius:8px;padding:8px 13px;background:#fff;color:#334155;font:inherit;cursor:pointer}
-.embedded-go-actions .go-run-button{background:#1769aa;border-color:#1769aa;color:#fff;font-weight:700}
-.go-endpoint-config{padding:12px 16px;background:#fbfcfe;border-bottom:1px solid #d5dde7}
-.go-endpoint-config label{display:block;font-size:12px;font-weight:700;color:#526477;margin-bottom:6px}
-.go-endpoint-row{display:flex;gap:8px}
-#go-endpoint{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;color:#25364a;background:#fff;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-#go-endpoint-apply{border:1px solid #cbd5e1;border-radius:7px;background:#edf3f8;color:#304b63;padding:7px 12px;cursor:pointer;font-size:12px;font-weight:650}
-#go-endpoint-help{display:block;color:#778596;font-size:11px;margin-top:6px;line-height:1.5}
-#go-source{display:block;box-sizing:border-box;width:100%;min-height:330px;padding:18px;border:0;resize:vertical;background:#101b2b;color:#e5edf7;font:14px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4;outline:none;white-space:pre;overflow:auto}
-.embedded-go-output-head{border-top:1px solid #d5dde7;border-bottom:0;background:#f7f9fc}
-#go-status{font-size:.82rem;color:#64748b}
-#go-output{margin:0;min-height:90px;max-height:300px;overflow:auto;padding:16px;background:#fbfcfe;color:#263548;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-#go-output.error{color:#b42318}
-.embedded-go-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #e2e8f0;color:#718096;font-size:.82rem}
-.embedded-go-footer a{color:#2363a6;text-decoration:none;font-weight:600}
-@media(max-width:650px){.embedded-go-toolbar{align-items:flex-start;flex-direction:column}#go-source{min-height:280px;font-size:12px}}
-@media print{.playground-section{display:none}}
+
+.external-playground-card{margin:22px 0 28px;padding:22px 24px;border:1px solid #d8e2ea;border-radius:12px;background:linear-gradient(135deg,#f4f8fb,#fff);box-shadow:0 3px 12px rgba(20,40,60,.04)}
+.external-playground-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:800;color:#147d83}
+.external-playground-card h3{margin:7px 0 8px;color:#1d3b57;font-size:22px}
+.external-playground-card p{margin:7px 0 14px;color:#5d6d7e}
+.playground-launch{display:inline-block;margin:4px 0 10px;padding:10px 16px;border-radius:7px;background:#245f9e;color:#fff;font-weight:700;font-size:14px;text-decoration:none}
+.playground-launch:hover{background:#194c80;text-decoration:none}
 </style>
 </head>
 <body>
@@ -154,7 +140,7 @@ footer{max-width:var(--reading);margin:70px auto 0;padding-top:20px;border-top:1
 <div class="side-title">Mô hình bộ nhớ,<br/>Giá trị, con trỏ và slice</div>
 <div class="nav-label">Nội dung bài học</div>
 <nav><ol class="toc" id="toc">
-<li><a href="#embedded-playground">Thực hành Go trực tiếp</a></li><li><a href="#intro">Giới thiệu</a></li>
+<li><a href="#embedded-playground">Thực hành với Go Playground</a></li><li><a href="#intro">Giới thiệu</a></li>
 <li><a href="#values">01 · Ngữ nghĩa giá trị</a></li>
 <li><a href="#pointers">02 · Con trỏ</a></li>
 <li><a href="#slice">03 · Cấu trúc slice</a></li>
@@ -180,52 +166,26 @@ footer{max-width:var(--reading);margin:70px auto 0;padding-top:20px;border-top:1
 <h3>Cách học bài này hiệu quả</h3>
 <ol><li>Đọc giải thích và quan sát diagram.</li><li>Dự đoán output trước khi mở phần kết quả.</li><li>Chạy code trên Go version của bạn.</li><li>Dùng simulator để thay đổi Len/Cap và xác nhận mental model.</li></ol>
 </section><section class="lesson-section playground-section" id="embedded-playground">
-<h2>Thực hành Go trực tiếp trong bài học</h2>
-<p class="lede">Một trình soạn thảo nhỏ được tích hợp ngay trong tài liệu. Bạn có thể sửa mã, chạy thử và đọc output tại đây.</p>
+<h2>Thực hành với Go Playground</h2>
+<p class="lede">Dùng Go Playground chính thức trong một tab riêng để chạy các ví dụ trong giáo trình. Cách này đơn giản, không cần chạy Go server local, cấu hình CORS hay HTTPS tunnel.</p>
 <div class="playground-note">
-<strong>Về cách chạy:</strong> giao diện editor nằm trong file HTML, còn việc biên dịch và thực thi được xử lý bởi dịch vụ Go Playground. Dịch vụ chính thức có giới hạn tài nguyên; không dùng để đo benchmark hoặc chạy chương trình cần truy cập Internet.
-  </div>
-<div class="embedded-go-editor">
-<div class="embedded-go-toolbar">
-<span><strong>main.go</strong><small>Go Playground · Mã chạy thử</small></span>
-<div class="embedded-go-actions">
-<button id="go-reset" type="button">Khôi phục</button>
-<button class="go-run-button" id="go-run" type="button">▶ Chạy</button>
+<strong>Cách thực hành:</strong> đọc ví dụ trong bài, nhấn <strong>Sao chép mã</strong>, mở Go Playground, dán mã vào editor rồi nhấn <strong>Run</strong>. Sau khi xem output, quay lại giáo trình để đối chiếu giải thích.
 </div>
+<div class="external-playground-card">
+<div class="external-playground-kicker">Môi trường thực hành chính thức</div>
+<h3>Go Playground</h3>
+<p>Trình soạn thảo Go chạy trên trình duyệt, cho phép biên dịch và thực thi các chương trình Go nhỏ trong môi trường sandbox.</p>
+<a class="playground-launch" href="https://go.dev/play/" target="_blank" rel="noopener noreferrer">Mở Go Playground ↗</a>
+<p class="small">Mỗi ví dụ trong bài đều có nút <strong>Sao chép mã</strong> ở thanh tiêu đề khối code.</p>
 </div>
-<div class="go-endpoint-config">
-<label for="go-endpoint">Địa chỉ dịch vụ chạy mã (Compile endpoint)</label>
-<div class="go-endpoint-row">
-<input id="go-endpoint" type="url" spellcheck="false" autocomplete="url" />
-<button id="go-endpoint-apply" type="button">Áp dụng</button>
-</div>
-<small id="go-endpoint-help">Trong ChatGPT Preview, hãy dùng URL HTTPS public của tunnel/proxy; localhost thường bị sandbox hoặc Edge chặn.</small>
-</div>
-<textarea aria-label="Trình soạn thảo mã Go" autocapitalize="off" autocomplete="off" id="go-source" spellcheck="false">package main
-
-import "fmt"
-
-func main() {
-    a := make([]int, 2, 4)
-    a[0], a[1] = 10, 20
-
-    b := a
-    b = append(b, 30)
-    b[0] = 99
-
-    fmt.Println("a:", a)
-    fmt.Println("b:", b)
-    fmt.Println("len/cap:", len(a), cap(a), len(b), cap(b))
-}</textarea>
-<div class="embedded-go-output-head"><strong>Kết quả thực thi</strong><span id="go-status">Chưa chạy</span></div>
-<pre aria-live="polite" id="go-output">Nhấn “Chạy” để biên dịch và thực thi chương trình.</pre>
-<div class="embedded-go-footer">
-<span>Phím tắt: Ctrl/⌘ + Enter để chạy</span>
-<a href="https://go.dev/play/" rel="noopener" target="_blank">Mở Go Playground chính thức ↗</a>
-</div>
-<div class="playground-footnote" id="go-origin-info" style="padding:0 16px 12px;margin:0">Đang xác định origin của trang…</div>
-</div>
-<p class="playground-footnote">Để nút Chạy hoạt động, hãy khởi động server Go đi kèm bộ tài liệu và mở bài học tại http://localhost:8080. Không mở file HTML bằng cách nhấp đúp vì khi đó endpoint /compile sẽ không tồn tại cùng nguồn.</p>
+<h3>Quy trình học đề xuất</h3>
+<ol>
+<li>Đọc phần giải thích và tự dự đoán kết quả trước khi chạy.</li>
+<li>Nhấn <strong>Sao chép mã</strong> ở ví dụ Go muốn thử.</li>
+<li>Mở Go Playground bằng liên kết phía trên, dán code và nhấn <strong>Run</strong>.</li>
+<li>So sánh output thực tế với dự đoán, sau đó quay lại đọc phần giải thích.</li>
+</ol>
+<div class="callout warning"><strong>Giới hạn của Playground:</strong> môi trường này phù hợp với ví dụ nhỏ, độc lập. Không dùng để đo benchmark thực tế, kiểm tra hiệu năng production hoặc chạy chương trình cần truy cập tài nguyên trên máy của bạn. Với các bài benchmark, profiling, networking hay đa file, hãy chạy code local theo hướng dẫn riêng của bài học.</div>
 </section>
 <section id="values">
 <h2>01 · Hiểu ngữ nghĩa giá trị trong Go</h2>
@@ -859,15 +819,15 @@ go build -gcflags="-m" .</code></pre></div>
       const code = button.closest(".codebox").querySelector("pre").innerText;
       try {
         await navigator.clipboard.writeText(code);
-        button.textContent = "Copied";
+        button.textContent = "Đã sao chép";
       } catch (_) {
         const area = document.createElement("textarea");
         area.value = code; document.body.appendChild(area); area.select();
         try { document.execCommand("copy"); button.textContent = "Copied"; }
-        catch (_) { button.textContent = "Select code"; }
+        catch (_) { button.textContent = "Chọn mã"; }
         area.remove();
       }
-      setTimeout(() => button.textContent = "Copy code", 1300);
+      setTimeout(() => button.textContent = "Sao chép mã", 1300);
     });
   });
 

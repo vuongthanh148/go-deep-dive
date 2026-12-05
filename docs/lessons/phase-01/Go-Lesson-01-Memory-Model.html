@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#ffffff" name="theme-color"/>
+<title>Go chuyên sâu – Bài 01: Mô hình bộ nhớ, giá trị, con trỏ và slice</title>
+<style>
+:root{
+  --ink:#202b38;--muted:#647386;--blue:#245f9e;--teal:#147d83;
+  --line:#dce4eb;--soft:#f4f7fa;--paper:#fff;--code:#f5f7fa;
+  --green:#26734d;--red:#b34242;--gold:#98651b;--sidebar:276px;
+  --reading:820px;--shadow:0 8px 28px rgba(22,42,62,.07)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:28px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.78 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font:inherit}
+.progress{position:fixed;z-index:20;inset:0 0 auto;height:3px;background:#edf1f4}
+.progress span{display:block;height:100%;width:0;background:var(--teal);transition:width .12s linear}
+.layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:30px 20px 24px;background:#fcfdfe}
+.brand{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--teal);text-transform:uppercase}
+.side-title{font-size:17px;font-weight:750;line-height:1.35;margin:10px 0 24px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#8995a2;font-weight:800;margin:20px 0 9px}
+.toc{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:7px 10px;margin:2px 0;border-radius:6px;color:#536273;font-size:12.5px;line-height:1.45;border-left:2px solid transparent}
+.toc a.active{color:var(--blue);background:#edf4fa;border-left-color:var(--blue);font-weight:700}
+.side-foot{font-size:11px;color:#8995a2;margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+main{min-width:0;padding:54px clamp(22px,5vw,76px) 90px}
+.content{max-width:var(--reading);margin:0 auto}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:var(--teal);font-weight:800}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.12;letter-spacing:-.04em;color:#17324d;margin:14px 0 18px}
+h2{font-size:29px;line-height:1.25;letter-spacing:-.025em;color:#17324d;margin:66px 0 18px;padding-top:18px;border-top:1px solid var(--line)}
+h3{font-size:19px;line-height:1.35;color:#245f83;margin:34px 0 10px}
+h4{font-size:15px;color:#245f83;margin:22px 0 8px}
+p{margin:0 0 16px}
+.lede{font-size:19px;line-height:1.65;color:#526477;max-width:720px}
+.meta{display:flex;gap:16px;flex-wrap:wrap;color:#788695;font-size:12px;margin:25px 0 30px}
+.rule{height:3px;width:76px;background:var(--teal);margin:28px 0}
+.callout{border-left:3px solid var(--teal);background:#f2f7f8;padding:14px 17px;margin:20px 0 24px;border-radius:0 7px 7px 0}
+.callout strong{color:#155f65}
+.warning{border-left-color:#c28a36;background:#fbf7ef}
+ul,ol{padding-left:24px;margin:8px 0 20px}
+li{padding-left:4px;margin:5px 0}
+figure{margin:26px 0 30px;padding:15px 12px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 2px 9px rgba(20,40,60,.025)}
+figure svg{display:block;width:100%;height:auto;max-height:330px}
+figcaption{font-size:12px;line-height:1.5;color:#718091;margin:9px 5px 0}
+svg text{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.codebox{margin:18px 0 24px;border:1px solid #dbe2e9;border-radius:8px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#edf1f5;border-bottom:1px solid #dbe2e9;font-size:11px;color:#667587}
+.copy{border:1px solid #cbd5df;background:white;color:#435366;border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer}
+.copy:hover{background:#f7fafc}
+pre{margin:0;padding:15px 17px;overflow:auto;font:12.5px/1.65 "SFMono-Regular",Consolas,"Liberation Mono",monospace;color:#263648;tab-size:4}
+code{font-family:"SFMono-Regular",Consolas,monospace;font-size:.91em;background:#f0f3f6;padding:2px 4px;border-radius:3px}
+pre code{background:none;padding:0;font-size:inherit}
+.output{border-top:1px solid #e1e7ed;padding:10px 15px;background:#fbfcfd;font:12px/1.6 "SFMono-Regular",Consolas,monospace;color:#3f5b4d;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;margin:18px 0 26px;font-size:13px;line-height:1.55}
+th,td{border:1px solid var(--line);padding:10px 11px;text-align:left;vertical-align:top}
+th{background:#f1f5f8;color:#30465b;font-weight:700}
+.small{font-size:13px;color:var(--muted)}
+.interactive{margin:30px 0;padding:20px;border:1px solid #d9e3ea;border-radius:10px;background:#fbfdfe}
+.interactive h3{margin:0 0 8px}
+.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:15px 0}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#5e6c7b}
+.field input,.field select{width:100px;border:1px solid #cbd5df;border-radius:5px;padding:7px;background:#fff;color:var(--ink)}
+.action{border:0;border-radius:5px;background:var(--blue);color:#fff;padding:8px 13px;font-size:13px;cursor:pointer}
+.action.secondary{background:#eaf0f5;color:#31485d;border:1px solid #d1dce5}
+.action:focus-visible,.copy:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #8bb9e3;outline-offset:2px}
+.sim-output{background:#fff;border:1px solid var(--line);border-radius:7px;padding:12px;margin-top:12px;font:12px/1.7 "SFMono-Regular",Consolas,monospace;overflow-wrap:anywhere}
+.array{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}
+.cell{min-width:44px;text-align:center;border:1px solid #b8c8d5;background:#f1f6fa;border-radius:4px;padding:9px 5px;font:12px monospace}
+.cell.used{background:#e6f2ed;border-color:#9bc6ae}
+.cell.appended{background:#fff3db;border-color:#e2c27f}
+.status{font-size:13px;font-weight:700;margin-top:10px}
+.good{color:var(--green)}.bad{color:var(--red)}
+.question{padding:17px 0;border-top:1px solid var(--line)}
+.question:first-child{border-top:0}
+.question p{font-weight:650;margin-bottom:10px}
+.options{display:grid;gap:7px}
+.options label{display:flex;gap:9px;align-items:flex-start;font-size:13px;cursor:pointer}
+.feedback{display:none;margin-top:9px;padding:9px 11px;border-radius:5px;font-size:12px}
+.feedback.show{display:block}.feedback.correct{background:#edf7f0;color:#245f40}.feedback.wrong{background:#fbefef;color:#923d3d}
+.scoreline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0;padding:12px;background:#f1f5f8;border-radius:6px;font-size:13px}
+.topbtn{position:fixed;right:22px;bottom:22px;border:1px solid #ccd7e0;background:#fff;color:#3d5368;border-radius:50%;width:42px;height:42px;box-shadow:var(--shadow);cursor:pointer;display:none}
+.topbtn.show{display:block}
+.chapter-end{margin:45px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:#8995a2}
+footer{max-width:var(--reading);margin:70px auto 0;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:#82909e}
+@media(max-width:900px){
+ .layout{grid-template-columns:1fr}.sidebar{position:relative;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:15px 20px}
+ .side-title{margin:5px 0 12px}.toc{display:flex;overflow-x:auto;gap:5px;padding-bottom:4px}.toc li{flex:0 0 auto}.toc a{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;padding:7px 9px}.toc a.active{border-bottom-color:var(--blue)}
+ .nav-label,.side-foot{display:none}main{padding-top:32px}
+}
+@media(max-width:560px){
+ body{font-size:15px}.sidebar{padding:12px 14px}.side-title{font-size:15px}main{padding:28px 17px 65px}
+ h2{font-size:24px;margin-top:52px}h3{font-size:18px}.lede{font-size:17px}
+ figure{padding:8px 5px}pre{font-size:11px;padding:12px}
+ .interactive{padding:14px}.controls{gap:10px}
+}
+@media print{
+ @page{size:A4;margin:18mm 17mm}
+ body{font-size:10pt;line-height:1.55;color:#111}
+ .progress,.sidebar,.topbtn,.copy,.controls,.interactive .action{display:none!important}
+ .layout{display:block}main{padding:0}.content,footer{max-width:none;margin:0}
+ h1{font-size:27pt}h2{font-size:18pt;break-before:page;margin-top:0;padding-top:0;border:0}
+ h3{font-size:13pt;break-after:avoid}figure,.codebox,.callout,table{break-inside:avoid;box-shadow:none}
+ pre{font-size:8pt;white-space:pre-wrap;overflow:visible}
+ a{color:inherit;text-decoration:none}
+ .interactive{break-inside:avoid;background:white}
+ .interactive .sim-output{display:block}
+}
+
+
+.playground-section { margin-top: 2rem; }
+.playground-note { padding: 14px 16px; margin: 16px 0; border: 1px solid #d7e2ec; border-left: 4px solid #2b6cb0; border-radius: 10px; background: #f4f8fc; color: #425466; line-height: 1.65; }
+
+
+
+
+.playground-footnote { margin-top:10px; color:#718096; font-size:.9rem; line-height:1.6; }
+
+@media print { .playground-section { display:none; } }
+
+
+.embedded-go-editor{border:1px solid #d5dde7;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(25,45,70,.05)}
+.embedded-go-toolbar,.embedded-go-output-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#eef3f8;border-bottom:1px solid #d5dde7}
+.embedded-go-toolbar small{display:block;color:#758397;font-size:.78rem;margin-top:3px}
+.embedded-go-actions{display:flex;gap:8px}
+.embedded-go-actions button{border:1px solid #cbd5e1;border-radius:8px;padding:8px 13px;background:#fff;color:#334155;font:inherit;cursor:pointer}
+.embedded-go-actions .go-run-button{background:#1769aa;border-color:#1769aa;color:#fff;font-weight:700}
+#go-source{display:block;box-sizing:border-box;width:100%;min-height:330px;padding:18px;border:0;resize:vertical;background:#101b2b;color:#e5edf7;font:14px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4;outline:none;white-space:pre;overflow:auto}
+.embedded-go-output-head{border-top:1px solid #d5dde7;border-bottom:0;background:#f7f9fc}
+#go-status{font-size:.82rem;color:#64748b}
+#go-output{margin:0;min-height:90px;max-height:300px;overflow:auto;padding:16px;background:#fbfcfe;color:#263548;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#go-output.error{color:#b42318}
+.embedded-go-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #e2e8f0;color:#718096;font-size:.82rem}
+.embedded-go-footer a{color:#2363a6;text-decoration:none;font-weight:600}
+@media(max-width:650px){.embedded-go-toolbar{align-items:flex-start;flex-direction:column}#go-source{min-height:280px;font-size:12px}}
+@media print{.playground-section{display:none}}
+</style>
+</head>
+<body>
+<div aria-hidden="true" class="progress"><span id="progressBar"></span></div>
+<div class="layout">
+<aside aria-label="Mục lục" class="sidebar">
+<div class="brand">GO CHUYÊN SÂU · 01</div>
+<div class="side-title">Mô hình bộ nhớ,<br/>Giá trị, con trỏ và slice</div>
+<div class="nav-label">Nội dung bài học</div>
+<nav><ol class="toc" id="toc">
+<li><a href="#embedded-playground">Thực hành Go trực tiếp</a></li><li><a href="#intro">Giới thiệu</a></li>
+<li><a href="#values">01 · Ngữ nghĩa giá trị</a></li>
+<li><a href="#pointers">02 · Con trỏ</a></li>
+<li><a href="#slice">03 · Cấu trúc slice</a></li>
+<li><a href="#append">04 · Append</a></li>
+<li><a href="#memory">05 · Stack và Heap</a></li>
+<li><a href="#escape">06 · Phân tích escape</a></li><li><a href="#go-vs-node">11 · Đối chiếu Go và Node.js</a></li>
+<li><a href="#tools">07 · Công cụ</a></li>
+<li><a href="#mistakes">08 · Lỗi thường gặp</a></li>
+<li><a href="#exercises">09 · Bài tập</a></li>
+<li><a href="#quiz">10 · Kiểm tra kiến thức</a></li>
+</ol></nav>
+<div class="side-foot">Tài liệu học tập · Tiếng Việt<br/>Ngôn ngữ Go · Trung cấp trở lên</div>
+</aside>
+<main><article class="content">
+<section id="intro">
+<div class="kicker">Technical textbook · Lesson 01</div>
+<h1>Mô hình bộ nhớ Go: Giá trị, con trỏ và slice</h1>
+<p class="lede">Hiểu cách Go copy value, chia sẻ dữ liệu qua pointer và slice, quản lý backing array, và quyết định allocation giữa Stack và Heap.</p>
+<div class="rule"></div>
+<div class="meta"><span>10 chương</span><span>Go code có thể chạy</span><span>SVG diagrams</span><span>Interactive labs</span></div>
+<p>Bài học này tập trung vào một mental model quan trọng: <strong>Go luôn truyền và gán value</strong>. Điều tạo ra khác biệt không phải một cơ chế “pass-by-reference” ẩn, mà là loại value đang được copy. Một integer chứa dữ liệu; một pointer chứa địa chỉ; một slice chứa header mô tả một vùng dữ liệu.</p>
+<div class="callout"><strong>Mục tiêu sau bài học</strong><br/>Bạn có thể dự đoán aliasing, giải thích append reuse hay allocate, đọc escape-analysis output, và chọn cách đo hiệu năng thay vì suy luận dựa trên cảm giác.</div>
+<h3>Cách học bài này hiệu quả</h3>
+<ol><li>Đọc giải thích và quan sát diagram.</li><li>Dự đoán output trước khi mở phần kết quả.</li><li>Chạy code trên Go version của bạn.</li><li>Dùng simulator để thay đổi Len/Cap và xác nhận mental model.</li></ol>
+</section><section class="lesson-section playground-section" id="embedded-playground">
+<h2>Thực hành Go trực tiếp trong bài học</h2>
+<p class="lede">Một trình soạn thảo nhỏ được tích hợp ngay trong tài liệu. Bạn có thể sửa mã, chạy thử và đọc output tại đây.</p>
+<div class="playground-note">
+<strong>Về cách chạy:</strong> giao diện editor nằm trong file HTML, còn việc biên dịch và thực thi được xử lý bởi dịch vụ Go Playground. Dịch vụ chính thức có giới hạn tài nguyên; không dùng để đo benchmark hoặc chạy chương trình cần truy cập Internet.
+  </div>
+<div class="embedded-go-editor">
+<div class="embedded-go-toolbar">
+<span><strong>main.go</strong><small>Go Playground · Mã chạy thử</small></span>
+<div class="embedded-go-actions">
+<button id="go-reset" type="button">Khôi phục</button>
+<button class="go-run-button" id="go-run" type="button">▶ Chạy</button>
+</div>
+</div>
+<textarea aria-label="Trình soạn thảo mã Go" autocapitalize="off" autocomplete="off" id="go-source" spellcheck="false">package main
+
+import "fmt"
+
+func main() {
+    a := make([]int, 2, 4)
+    a[0], a[1] = 10, 20
+
+    b := a
+    b = append(b, 30)
+    b[0] = 99
+
+    fmt.Println("a:", a)
+    fmt.Println("b:", b)
+    fmt.Println("len/cap:", len(a), cap(a), len(b), cap(b))
+}</textarea>
+<div class="embedded-go-output-head"><strong>Kết quả thực thi</strong><span id="go-status">Chưa chạy</span></div>
+<pre aria-live="polite" id="go-output">Nhấn “Chạy” để biên dịch và thực thi chương trình.</pre>
+<div class="embedded-go-footer">
+<span>Phím tắt: Ctrl/⌘ + Enter để chạy</span>
+<a href="https://go.dev/play/" rel="noopener" target="_blank">Mở Go Playground chính thức ↗</a>
+</div>
+</div>
+<p class="playground-footnote">Để nút Chạy hoạt động, hãy khởi động server Go đi kèm bộ tài liệu và mở bài học tại http://localhost:8080. Không mở file HTML bằng cách nhấp đúp vì khi đó endpoint /compile sẽ không tồn tại cùng nguồn.</p>
+</section>
+<section id="values">
+<h2>01 · Hiểu ngữ nghĩa giá trị trong Go</h2>
+<h3>Value (giá trị) là gì?</h3>
+<p><em>Value semantics</em> nghĩa là biến, phép gán và lời gọi hàm làm việc với giá trị. Một biến là vùng lưu trữ có tên; value là nội dung được đọc hoặc ghi tại đó. Với kiểu scalar như <code>int</code>, value chính là số. Với struct, value gồm các field. Với pointer hoặc slice, value là descriptor chứa thông tin tham chiếu tới dữ liệu khác.</p>
+<p>Trong Go, assignment và function call có ngữ nghĩa copy value. Compiler có thể tối ưu cách triển khai, nhưng không được làm thay đổi observable semantics của chương trình.</p>
+<figure>
+<svg aria-label="Caller truyền bản copy của integer cho function" role="img" viewbox="0 0 720 190">
+<defs><marker id="arr1" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0 0 L6 3 L0 6" fill="#28649b"></path></marker></defs>
+<rect fill="#eef4f8" height="95" rx="8" stroke="#b9cbd9" width="190" x="25" y="38"></rect><text fill="#23435e" font-size="13" font-weight="700" text-anchor="middle" x="120" y="63">Caller</text><rect fill="#fff" height="35" rx="4" stroke="#8da8bc" width="90" x="75" y="78"></rect><text fill="#233" font-size="13" text-anchor="middle" x="120" y="100">x = 10</text>
+<path d="M225 95 H475" marker-end="url(#arr1)" stroke="#28649b" stroke-width="2"></path><text fill="#28649b" font-size="12" text-anchor="middle" x="350" y="80">copy value = 10</text>
+<rect fill="#f2f7f5" height="95" rx="8" stroke="#a9cbb8" width="200" x="495" y="38"></rect><text fill="#245b43" font-size="13" font-weight="700" text-anchor="middle" x="595" y="63">Callee</text><rect fill="#fff" height="35" rx="4" stroke="#8fb8a0" width="90" x="550" y="78"></rect><text fill="#233" font-size="13" text-anchor="middle" x="595" y="100">n = 10</text>
+<text fill="#637386" font-size="12" text-anchor="middle" x="360" y="165">n = 99 chỉ thay đổi bản copy trong callee; x vẫn bằng 10</text>
+</svg><figcaption>Hình 1. Khi truyền một int, tham số nhận bản copy độc lập.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>value.go · runnable</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func change(n int) {
+    n = 99
+    fmt.Println("inside:", n)
+}
+
+func main() {
+    x := 10
+    change(x)
+    fmt.Println("outside:", x)
+}</code></pre><div class="output">Kết quả mong đợi
+inside: 99
+outside: 10</div></div>
+<h3>Go có truyền tham chiếu (pass-by-reference) không?</h3>
+<p>Không có cơ chế tham số reference như C++ reference parameter. Go dùng <strong>pass-by-value</strong> cho mọi argument. Khi truyền pointer, hàm nhận bản copy của địa chỉ. Khi truyền slice, hàm nhận bản copy của slice header. Tuy nhiên, các bản copy đó vẫn có thể trỏ tới cùng object hoặc backing array.</p>
+<div class="callout"><strong>Đừng nhầm quy tắc truyền tham số với khả năng quan sát mutation.</strong><br/>“Argument được copy” luôn đúng. “Dữ liệu caller có đổi hay không” phụ thuộc value được copy có chứa địa chỉ tới dữ liệu dùng chung hay không.</div>
+<h3>Sao chép nông (shallow copy) và sao chép sâu (deep copy)</h3>
+<p>Copy struct copy từng field theo semantics của field đó. Nếu field là slice, map hoặc pointer, bản copy thường tiếp tục chia sẻ dữ liệu được tham chiếu. Đây là <em>shallow copy</em>. Muốn độc lập, cần clone phần dữ liệu cần tách.</p>
+<div class="codebox"><div class="codehead"><span>shallow-copy.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Profile struct {
+    Name string
+    Tags []string
+}
+
+func main() {
+    a := Profile{Name: "An", Tags: []string{"go"}}
+    b := a
+    b.Name = "Binh"
+    b.Tags[0] = "rust"
+    fmt.Println(a.Name, a.Tags)
+}</code></pre><div class="output">Kết quả mong đợi
+An [rust]</div></div>
+<p><code>Name</code> là string value nên thay đổi field trong b không đổi field của a. <code>Tags</code> là slice header copy; hai header vẫn chia sẻ backing array, vì vậy thay đổi element được quan sát từ cả hai.</p>
+</section>
+<section id="pointers">
+<h2>02 · Con trỏ và địa chỉ bộ nhớ</h2>
+<h3>Pointer (con trỏ) là một giá trị chứa địa chỉ</h3>
+<p>Kiểu <code>*T</code> là pointer tới value kiểu <code>T</code>. Toán tử <code>&amp;x</code> lấy địa chỉ của x; toán tử <code>*p</code> dereference để đọc hoặc ghi value tại địa chỉ đó. <code>nil</code> là pointer không trỏ tới object hợp lệ.</p>
+<figure>
+<svg aria-label="Pointer lưu địa chỉ trỏ tới object" role="img" viewbox="0 0 720 190">
+<defs><marker id="arr2" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0 0 L6 3 L0 6" fill="#28649b"></path></marker></defs>
+<rect fill="#eef4f8" height="88" rx="8" stroke="#b9cbd9" width="190" x="28" y="48"></rect><text fill="#23435e" font-size="13" font-weight="700" text-anchor="middle" x="123" y="72">Pointer variable</text><rect fill="#fff" height="30" rx="4" stroke="#8da8bc" width="94" x="76" y="88"></rect><text fill="#233" font-size="13" text-anchor="middle" x="123" y="108">p = 0x100</text>
+<path d="M220 103 H480" marker-end="url(#arr2)" stroke="#28649b" stroke-width="2"></path><text fill="#28649b" font-size="12" text-anchor="middle" x="350" y="88">address 0x100</text>
+<rect fill="#f1f7f3" height="88" rx="8" stroke="#a9cbb8" width="190" x="500" y="48"></rect><text fill="#245b43" font-size="13" font-weight="700" text-anchor="middle" x="595" y="72">Object at address</text><rect fill="#fff" height="30" rx="4" stroke="#8fb8a0" width="94" x="548" y="88"></rect><text fill="#233" font-size="13" text-anchor="middle" x="595" y="108">x = 42</text>
+<text fill="#637386" font-size="12" text-anchor="middle" x="360" y="166">p chứa địa chỉ; *p truy cập nội dung tại địa chỉ đó</text>
+</svg><figcaption>Hình 2. Copy pointer tạo thêm một địa chỉ value, không tạo thêm object.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>pointer.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func set(p *int) {
+    if p == nil {
+        return
+    }
+    *p = 50
+}
+
+func main() {
+    x := 12
+    p := &amp;x
+    q := p
+    set(q)
+    fmt.Println(x, *p, *q)
+}</code></pre><div class="output">Kết quả mong đợi
+50 50 50</div></div>
+<p><code>q := p</code> copy pointer value. p và q giữ cùng address, do đó dereference qua một trong hai sẽ truy cập cùng x. Trong Go, pointer arithmetic không được hỗ trợ theo kiểu thông thường như C.</p>
+<h3>Biến con trỏ và dữ liệu được trỏ tới là hai đối tượng khác nhau</h3>
+<p>Gán <code>*p = 7</code> thay đổi object mà p trỏ tới. Gán <code>p = another</code> thay đổi chính biến pointer p, không tự động thay đổi pointer variable ở caller nếu pointer đó chỉ được truyền bằng value.</p>
+<div class="interactive" id="pointerLab">
+<h3>Mô phỏng hoạt động của con trỏ</h3>
+<p class="small">Thử sửa bản copy của value, copy pointer và dereference pointer để thấy hai lớp dữ liệu khác nhau.</p>
+<div class="controls">
+<label class="field">Giá trị ban đầu x<input id="ptrX" type="number" value="10"/></label>
+<label class="field">Giá trị gán qua pointer<input id="ptrSet" type="number" value="42"/></label>
+<button class="action" id="ptrRun">Run simulation</button>
+<button class="action secondary" id="ptrReset">Reset</button>
+</div>
+<div aria-live="polite" class="sim-output" id="ptrResult"></div>
+</div>
+<h3>Khi nào nên dùng con trỏ?</h3>
+<ul><li>Khi method/function cần mutate object caller đang sở hữu.</li><li>Khi nil có ý nghĩa trong API như trạng thái “không có giá trị”.</li><li>Khi cần identity ổn định của một object hoặc tránh copy struct lớn đã được profiling xác nhận.</li></ul>
+<p>Không nên dùng pointer chỉ vì nghĩ “pointer luôn nhanh hơn”. Pointer có thể làm tăng indirection, aliasing và độ phức tạp ownership. Chọn API rõ ràng trước, đo sau.</p>
+</section>
+<section id="slice">
+<h2>03 · Cấu trúc bên trong của slice: Data, Len và Cap</h2>
+<h3>Slice không phải là array</h3>
+<p>Array chứa trực tiếp một số phần tử cố định. Slice là một descriptor (header) mô tả một view trên backing array. Về mặt khái niệm, header có ba thành phần: <strong>Data</strong> – địa chỉ phần tử đầu tiên; <strong>Len</strong> – số phần tử hiện có; <strong>Cap</strong> – số phần tử có thể reslice từ vị trí đầu tới cuối backing array.</p>
+<figure>
+<svg aria-label="Slice header trỏ vào backing array" role="img" viewbox="0 0 720 205">
+<rect fill="#eef4f8" height="125" rx="8" stroke="#b9cbd9" width="220" x="20" y="30"></rect>
+<text fill="#23435e" font-size="14" font-weight="700" text-anchor="middle" x="130" y="54">Slice header</text>
+<text fill="#243447" font-size="12" x="42" y="83">Data → element 2</text><text fill="#243447" font-size="12" x="42" y="108">Len = 2</text><text fill="#243447" font-size="12" x="42" y="132">Cap = 4</text>
+<path d="M244 93 H310" stroke="#28649b" stroke-width="2"></path>
+<path d="M310 93 l-8 -5 v10 z" fill="#28649b"></path>
+<g transform="translate(320 72)"><rect fill="#f3f5f7" height="55" rx="4" stroke="#b7c5d1" width="72" x="0" y="0"></rect><rect fill="#e4f1e9" height="55" stroke="#8eb69e" width="72" x="72" y="0"></rect><rect fill="#e4f1e9" height="55" stroke="#8eb69e" width="72" x="144" y="0"></rect><rect fill="#e4f1e9" height="55" stroke="#8eb69e" width="72" x="216" y="0"></rect><rect fill="#f3f5f7" height="55" stroke="#b7c5d1" width="72" x="288" y="0"></rect>
+<g fill="#273849" font-size="13" text-anchor="middle"><text x="36" y="33">10</text><text x="108" y="33">20</text><text x="180" y="33">30</text><text x="252" y="33">40</text><text x="324" y="33">50</text></g></g>
+<text fill="#637386" font-size="11" text-anchor="middle" x="500" y="153">Backing array</text>
+<text fill="#637386" font-size="11" text-anchor="middle" x="500" y="176">Len tính từ element 2; Cap đến cuối array</text>
+</svg><figcaption>Hình 3. Slice header là metadata; các element thực nằm trong backing array.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>slice-header.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    a := [5]int{10, 20, 30, 40, 50}
+    s := a[1:3]
+    fmt.Println(s)
+    fmt.Println("len:", len(s), "cap:", cap(s))
+}</code></pre><div class="output">Kết quả mong đợi
+[20 30]
+len: 2 cap: 4</div></div>
+<p>Với <code>a[1:3]</code>, low bound là 1, high bound là 3 (exclusive). Len bằng 3−1 = 2. Capacity bằng số phần tử từ index 1 tới cuối array: 5−1 = 4.</p>
+<h3>Nhiều slice header cùng tham chiếu một backing array</h3>
+<figure>
+<svg aria-label="Hai slice header cùng trỏ tới backing array" role="img" viewbox="0 0 720 220">
+<defs><marker id="arr3" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0 0 L6 3 L0 6" fill="#28649b"></path></marker></defs>
+<rect fill="#eef4f8" height="55" rx="6" stroke="#b9cbd9" width="180" x="20" y="24"></rect><text fill="#23435e" font-size="12" font-weight="700" text-anchor="middle" x="110" y="47">slice A</text><text fill="#344" font-size="11" text-anchor="middle" x="110" y="65">len=3 · cap=5</text>
+<rect fill="#eef4f8" height="55" rx="6" stroke="#b9cbd9" width="180" x="20" y="135"></rect><text fill="#23435e" font-size="12" font-weight="700" text-anchor="middle" x="110" y="158">slice B</text><text fill="#344" font-size="11" text-anchor="middle" x="110" y="176">len=2 · cap=4</text>
+<path d="M204 50 C260 50 260 98 320 98" fill="none" marker-end="url(#arr3)" stroke="#28649b" stroke-width="2"></path>
+<path d="M204 162 C260 162 260 112 392 112" fill="none" marker-end="url(#arr3)" stroke="#28649b" stroke-width="2"></path>
+<g transform="translate(320 76)"><rect fill="#e4f1e9" height="55" rx="4" stroke="#8eb69e" width="72" x="0" y="0"></rect><rect fill="#fff0d8" height="55" stroke="#d9b36a" width="72" x="72" y="0"></rect><rect fill="#e4f1e9" height="55" stroke="#8eb69e" width="72" x="144" y="0"></rect><rect fill="#e4f1e9" height="55" stroke="#8eb69e" width="72" x="216" y="0"></rect><rect fill="#e4f1e9" height="55" stroke="#8eb69e" width="72" x="288" y="0"></rect><g fill="#273849" font-size="13" text-anchor="middle"><text x="36" y="33">1</text><text x="108" y="33">2</text><text x="180" y="33">3</text><text x="252" y="33">4</text><text x="324" y="33">5</text></g></g>
+<text fill="#637386" font-size="11" text-anchor="middle" x="500" y="163">Shared backing array</text>
+</svg><figcaption>Hình 4. Hai header riêng biệt vẫn có thể cùng trỏ tới một backing array; vùng overlap có thể quan sát mutation.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>shared-slice.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    base := []int{1, 2, 3, 4, 5}
+    left := base[:3]
+    right := base[1:3]
+    right[0] = 99
+    fmt.Println(base)
+    fmt.Println(left)
+}</code></pre><div class="output">Kết quả mong đợi
+[1 99 3 4 5]
+[1 99 3]</div></div>
+<p><code>right[0]</code> chính là <code>base[1]</code>. Header khác nhau không có nghĩa storage khác nhau.</p>
+<h3>Nil slice, slice rỗng và make</h3>
+<div class="codebox"><div class="codehead"><span>slice-forms.go</span><button class="copy">Sao chép mã</button></div><pre><code>var a []int              // nil: len=0, cap=0
+b := []int{}              // non-nil empty: len=0, cap=0
+c := make([]int, 0, 8)    // len=0, cap=8
+d := make([]int, 3, 8)    // len=3, cap=8; elements zero-valued</code></pre></div>
+<p>Chọn nil hay empty slice theo semantics API. Ví dụ JSON encoding có thể phân biệt nil slice (thường encode thành null) và empty non-nil slice (encode thành []).</p>
+</section>
+<section id="append">
+<h2>04 · Append: Tái sử dụng hay cấp phát backing array mới</h2>
+<h3>append trả về một slice header mới</h3>
+<p>Hàm built-in <code>append</code> có thể thay đổi backing array hoặc tạo backing array mới. Luôn gán kết quả: <code>s = append(s, x)</code>. Nếu capacity hiện tại đủ, runtime có thể reuse array. Nếu không đủ, runtime cấp phát array mới, copy element cũ và ghi element mới.</p>
+<figure>
+<svg aria-label="Append reuse backing array khi capacity đủ" role="img" viewbox="0 0 720 185">
+<text fill="#245f83" font-size="13" font-weight="700" x="25" y="22">Trước append · len=2, cap=4</text>
+<g transform="translate(25 40)"><rect fill="#e4f1e9" height="44" rx="4" stroke="#8eb69e" width="110"></rect><rect fill="#e4f1e9" height="44" stroke="#8eb69e" width="110" x="110"></rect><rect fill="#f7f9fb" height="44" stroke="#b9cbd9" width="110" x="220"></rect><rect fill="#f7f9fb" height="44" stroke="#b9cbd9" width="110" x="330"></rect><g fill="#243447" font-size="13" text-anchor="middle"><text x="55" y="27">1</text><text x="165" y="27">2</text><text x="275" y="27">free</text><text x="385" y="27">free</text></g></g>
+<path d="M250 100 V122" stroke="#28649b" stroke-width="2"></path><path d="M244 116 L250 124 L256 116" fill="none" stroke="#28649b" stroke-width="2"></path>
+<text fill="#245f83" font-size="13" font-weight="700" x="25" y="145">Sau append · len=3, cap=4 · cùng array</text>
+<g transform="translate(430 40)"><rect fill="#e4f1e9" height="44" rx="4" stroke="#8eb69e" width="65"></rect><rect fill="#e4f1e9" height="44" stroke="#8eb69e" width="65" x="65"></rect><rect fill="#fff0d8" height="44" stroke="#d9b36a" width="65" x="130"></rect><rect fill="#f7f9fb" height="44" stroke="#b9cbd9" width="65" x="195"></rect><g fill="#243447" font-size="12" text-anchor="middle"><text x="32" y="27">1</text><text x="97" y="27">2</text><text x="162" y="27">3</text><text x="227" y="27">_</text></g></g>
+</svg><figcaption>Hình 5. Khi cap đủ, append ghi vào vùng trống của backing array hiện tại.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>append-reuse.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    a := make([]int, 2, 4)
+    a[0], a[1] = 1, 2
+    b := append(a, 3)
+    b[0] = 99
+    fmt.Println(a)
+    fmt.Println(b)
+    fmt.Println(len(a), cap(a), len(b), cap(b))
+}</code></pre><div class="output">Kết quả mong đợi
+[99 2]
+[99 2 3]
+2 4 3 4</div></div>
+<p>a và b là hai header. Sau append, b có len=3, cap=4. a vẫn len=2 nhưng phần tử đầu nằm cùng backing array, nên mutation b[0] hiển thị trong a[0].</p>
+<figure>
+<svg aria-label="Append allocate backing array mới khi capacity không đủ" role="img" viewbox="0 0 720 190">
+<text fill="#245f83" font-size="13" font-weight="700" x="25" y="24">Backing array cũ · len=2, cap=2</text>
+<g transform="translate(25 42)"><rect fill="#e4f1e9" height="42" rx="4" stroke="#8eb69e" width="100"></rect><rect fill="#e4f1e9" height="42" stroke="#8eb69e" width="100" x="100"></rect><g fill="#243447" font-size="13" text-anchor="middle"><text x="50" y="26">1</text><text x="150" y="26">2</text></g></g>
+<path d="M250 63 H365" stroke="#b66a18" stroke-width="2"></path><path d="M357 57 L367 63 L357 69" fill="none" stroke="#b66a18" stroke-width="2"></path>
+<text fill="#98651b" font-size="11" text-anchor="middle" x="310" y="49">allocate + copy</text>
+<text fill="#245f83" font-size="13" font-weight="700" x="390" y="24">Backing array mới</text>
+<g transform="translate(390 42)"><rect fill="#e4f1e9" height="42" rx="4" stroke="#8eb69e" width="90"></rect><rect fill="#e4f1e9" height="42" stroke="#8eb69e" width="90" x="90"></rect><rect fill="#fff0d8" height="42" stroke="#d9b36a" width="90" x="180"></rect><g fill="#243447" font-size="13" text-anchor="middle"><text x="45" y="26">1</text><text x="135" y="26">2</text><text x="225" y="26">3</text></g></g>
+<text fill="#637386" font-size="12" text-anchor="middle" x="360" y="135">Slice cũ tiếp tục trỏ array cũ; slice mới trỏ array mới</text>
+</svg><figcaption>Hình 6. Khi capacity không đủ, append cần storage mới; slice cũ không tự động được cập nhật header.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>append-allocate.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    a := make([]int, 2, 2)
+    a[0], a[1] = 1, 2
+    b := append(a, 3)
+    b[0] = 99
+    fmt.Println(a)
+    fmt.Println(b)
+    fmt.Println("len/cap:", len(a), cap(a), len(b), cap(b))
+}</code></pre><div class="output">Kết quả mong đợi (cap(b) is implementation-dependent)
+[1 2]
+[99 2 3]
+len/cap: 2 2 3 4  (capacity shown is a common result; exact value may vary)</div></div>
+<p>Growth strategy là implementation detail và có thể thay đổi theo Go release, element size và allocator. Không viết logic production phụ thuộc cap tăng gấp đôi hay một con số cụ thể.</p>
+<div class="interactive" id="sliceLab">
+<h3>Mô phỏng hoạt động của slice</h3>
+<p class="small">Chọn Len và Cap ban đầu, sau đó append một element. Simulator mô phỏng quyết định reuse/new array; capacity mới khi allocate được minh họa bằng mức tối thiểu cần thiết, không mô phỏng chính xác growth policy của runtime Go.</p>
+<div class="controls">
+<label class="field">Length<input id="sliceLen" max="12" min="0" type="number" value="3"/></label>
+<label class="field">Capacity<input id="sliceCap" max="12" min="0" type="number" value="5"/></label>
+<label class="field">Append value<input id="sliceValue" type="number" value="99"/></label>
+<button class="action" id="sliceRun">Append</button>
+<button class="action secondary" id="sliceReset">Reset</button>
+</div>
+<div aria-live="polite" class="status" id="sliceStatus">Chưa chạy mô phỏng.</div>
+<div class="small">Backing array trước append</div><div class="array" id="beforeArray"></div>
+<div class="small">Backing array sau append</div><div class="array" id="afterArray"></div>
+<div aria-live="polite" class="sim-output" id="sliceMeta"></div>
+</div>
+<h3>Tạo bản sao có vùng nhớ độc lập</h3>
+<p>Phép gán <code>b := a</code> không clone backing array. Dùng <code>make</code> + <code>copy</code>, hoặc <code>slices.Clone</code> (Go 1.21+) khi cần copy độc lập.</p>
+<div class="codebox"><div class="codehead"><span>clone.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    src := []int{10, 20, 30}
+    dst := make([]int, len(src))
+    n := copy(dst, src)
+    dst[0] = 99
+    fmt.Println(n, src, dst)
+}</code></pre><div class="output">Kết quả mong đợi
+3 [10 20 30] [99 20 30]</div></div>
+<div class="callout warning"><strong>Production pitfall: subslice giữ array lớn.</strong><br/>Một slice nhỏ được cắt từ buffer lớn có thể giữ toàn bộ backing array reachable. Nếu chỉ cần giữ một phần nhỏ trong thời gian dài, clone phần cần giữ để backing array lớn có thể được GC thu hồi khi không còn reference khác.</div>
+</section>
+<section id="memory">
+<h2>05 · Bộ nhớ Stack và Heap</h2>
+<h3>Stack</h3>
+<p>Stack thường lưu stack frame của goroutine: tham số, local values và thông tin điều khiển lời gọi hàm. Go goroutine stack có thể tăng khi cần; không nên áp dụng máy móc mô hình stack cố định của một số ngôn ngữ khác.</p>
+<h3>Heap</h3>
+<p>Heap là vùng cấp phát động được runtime quản lý. Object có thể được đặt trên heap khi lifetime của nó vượt phạm vi stack frame, khi compiler không chứng minh được an toàn stack allocation, hoặc do các đặc điểm của object/call graph.</p>
+<figure>
+<svg aria-label="Stack và heap trong runtime Go" role="img" viewbox="0 0 720 225">
+<rect fill="#eef4f8" height="165" rx="8" stroke="#b9cbd9" width="285" x="25" y="25"></rect><text fill="#23435e" font-size="15" font-weight="700" text-anchor="middle" x="167" y="49">Goroutine stack</text>
+<rect fill="#fff" height="34" rx="4" stroke="#9eb4c5" width="225" x="55" y="65"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="167" y="87">frame: helper()</text>
+<rect fill="#fff" height="34" rx="4" stroke="#9eb4c5" width="225" x="55" y="108"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="167" y="130">frame: main()</text>
+<text fill="#637386" font-size="11" text-anchor="middle" x="167" y="169">local values / call state</text>
+<rect fill="#f1f7f3" height="165" rx="8" stroke="#a9cbb8" width="305" x="390" y="25"></rect><text fill="#245b43" font-size="15" font-weight="700" text-anchor="middle" x="542" y="49">Heap</text>
+<rect fill="#fff" height="70" rx="5" stroke="#8fb8a0" width="110" x="420" y="65"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="475" y="94">object A</text><text fill="#637386" font-size="10" text-anchor="middle" x="475" y="113">shared</text>
+<rect fill="#fff" height="70" rx="5" stroke="#8fb8a0" width="110" x="550" y="65"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="605" y="94">object B</text><text fill="#637386" font-size="10" text-anchor="middle" x="605" y="113">reachable</text>
+<path d="M280 82 C330 82 340 100 420 100" fill="none" stroke="#28649b" stroke-width="2"></path><text fill="#28649b" font-size="10" text-anchor="middle" x="350" y="70">pointer</text>
+<text fill="#637386" font-size="11" text-anchor="middle" x="360" y="215">Sơ đồ khái niệm, không biểu diễn layout địa chỉ vật lý</text>
+</svg><figcaption>Hình 7. Pointer từ stack có thể trỏ tới heap; heap object tồn tại khi còn reachable.</figcaption>
+</figure>
+<p>Go dùng tracing Garbage Collector. GC xác định object còn reachable từ roots (stack, globals và runtime roots), sau đó thu hồi object không còn reachable. Object không bị thu hồi chỉ vì function tạo ra nó đã return.</p>
+<div class="callout"><strong>Không có quy tắc “pointer = heap”.</strong><br/>Pointer chỉ là value chứa địa chỉ. Compiler quyết định placement dựa trên escape analysis và các tối ưu khác. Một biến local có thể ở stack; một biến local được return qua pointer có thể được chuyển lên heap nếu cần.</div>
+</section>
+<section id="escape">
+<h2>06 · Phân tích escape và quyết định của trình biên dịch</h2>
+<h3>Escape analysis (phân tích escape) là gì?</h3>
+<p><em>Escape analysis</em> là phân tích của compiler nhằm xác định value có thể sống lâu hơn stack frame hiện tại hoặc được chia sẻ theo cách không an toàn cho stack allocation hay không. Compiler dùng thông tin này để quyết định placement và tối ưu allocation.</p>
+<figure>
+<svg aria-label="Flowchart escape analysis" role="img" viewbox="0 0 720 235">
+<defs><marker id="arr4" markerheight="8" markerwidth="8" orient="auto" refx="6" refy="3"><path d="M0 0 L6 3 L0 6" fill="#28649b"></path></marker></defs>
+<rect fill="#eef4f8" height="42" rx="7" stroke="#b9cbd9" width="230" x="245" y="12"></rect><text fill="#23435e" font-size="13" font-weight="700" text-anchor="middle" x="360" y="38">Compiler analyzes value</text>
+<path d="M360 54 V82" marker-end="url(#arr4)" stroke="#28649b" stroke-width="2"></path>
+<path d="M360 82 L465 125 L360 168 L255 125 Z" fill="#fff6e7" stroke="#d9b36a"></path><text fill="#78551d" font-size="12" text-anchor="middle" x="360" y="121">Can it escape?</text><text fill="#78551d" font-size="10" text-anchor="middle" x="360" y="137">lifetime / aliasing</text>
+<path d="M255 125 H120 V190" fill="none" marker-end="url(#arr4)" stroke="#28649b" stroke-width="2"></path><text fill="#26734d" font-size="11" x="175" y="114">No</text>
+<path d="M465 125 H600 V190" fill="none" marker-end="url(#arr4)" stroke="#28649b" stroke-width="2"></path><text fill="#b66a18" font-size="11" x="535" y="114">Yes</text>
+<rect fill="#edf7f0" height="36" rx="6" stroke="#a9cbb8" width="190" x="25" y="190"></rect><text fill="#245b43" font-size="12" text-anchor="middle" x="120" y="213">Stack / optimize away</text>
+<rect fill="#fff3e9" height="36" rx="6" stroke="#dfb58a" width="190" x="505" y="190"></rect><text fill="#80501f" font-size="12" text-anchor="middle" x="600" y="213">Heap allocation likely</text>
+</svg><figcaption>Hình 8. Flow khái niệm. Quyết định thật còn phụ thuộc inlining, compiler version, escape graph và tối ưu hóa.</figcaption>
+</figure>
+<div class="codebox"><div class="codehead"><span>escape.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Item struct {
+    Value int
+}
+
+func localValue() int {
+    x := 7
+    return x
+}
+
+func pointerToLocal() *Item {
+    x := Item{Value: 9}
+    return &amp;x
+}
+
+func main() {
+    fmt.Println(localValue())
+    fmt.Println(pointerToLocal().Value)
+}</code></pre><div class="output">Kết quả mong đợi
+7
+9</div></div>
+<p>Compiler bảo đảm pointer trả về vẫn hợp lệ. Có thể object được chuyển lên heap, hoặc tối ưu hóa/inlining khiến object không cần allocation như source code gợi ý. Vì vậy, không thể kết luận placement chỉ bằng cách nhìn thấy <code>&amp;x</code>.</p>
+<h3>Kiểm tra quyết định của trình biên dịch</h3>
+<div class="codebox"><div class="codehead"><span>Terminal</span><button class="copy">Sao chép mã</button></div><pre><code>go build -gcflags="-m" .
+go build -gcflags="-m -m" .</code></pre></div>
+<p>Tìm các dòng như <code>moved to heap</code>, <code>does not escape</code> hoặc thông tin inline. Log thay đổi theo Go version, compiler flags, kiến trúc và call graph. Hãy dùng nó để hình thành giả thuyết, sau đó xác nhận bằng benchmark/profile.</p>
+</section>
+<section id="go-vs-node">
+<h2>11 · Đối chiếu Go và Node.js: Cùng bài toán, khác mô hình bộ nhớ</h2>
+<p class="lede">Node.js là hệ quy chiếu để làm rõ thiết kế của Go. Phần này không nhằm dạy Node.js song song; trọng tâm vẫn là ngữ nghĩa và runtime của Go.</p>
+<h3>A. Bài toán cần giải quyết</h3>
+<p>Khi gán biến, truyền đối số hoặc thay đổi dữ liệu trong một hàm, ta cần biết chính xác điều gì được sao chép và vùng nhớ nào còn được chia sẻ. Câu hỏi này ảnh hưởng trực tiếp đến tính đúng đắn, khả năng cô lập dữ liệu, allocation, garbage collection và an toàn khi chạy đồng thời.</p>
+<p>Nếu nhầm việc sao chép một descriptor với việc sao chép toàn bộ dữ liệu, ta có thể dự đoán sai tác động của mutation. Nếu nhầm ngữ nghĩa ngôn ngữ với cách runtime hiện thực hóa đối tượng, ta có thể dựa vào một chi tiết triển khai không được bảo đảm.</p>
+<h3>B. Node.js: JavaScript reference và V8</h3>
+<p>Trong JavaScript, biến chứa object giữ một <em>reference value</em> trỏ tới object. Khi gán <code>const b = a</code>, giá trị tham chiếu được sao chép; object không được nhân bản. Vì vậy, thay đổi thuộc tính qua <code>b</code> có thể được quan sát qua <code>a</code>. Đây là ngữ nghĩa JavaScript, không phải lời hứa rằng mọi object luôn có một bố cục bộ nhớ cố định trong V8.</p>
+<div class="codebox">
+<div class="codehead"><span>reference.js · chạy bằng Node.js</span><button class="copy">Sao chép mã</button></div>
+<pre><code>const a = { count: 1 };
+const b = a;              // Sao chép giá trị tham chiếu
+b.count = 99;
+
+console.log(a.count);     // 99
+console.log(a === b);     // true
+
+const c = { ...a };       // Tạo object mới, shallow copy
+c.count = 7;
+console.log(a.count);     // 99
+console.log(c.count);     // 7</code></pre>
+</div>
+<p>V8 quản lý object JavaScript và thu hồi bộ nhớ bằng garbage collector. Cách V8 biểu diễn object, phân vùng heap và tối ưu truy cập là chi tiết triển khai có thể thay đổi theo phiên bản. Không nên suy ra rằng một JavaScript object tương đương trực tiếp với một Go struct hoặc một Go pointer.</p>
+<h3>C. Go: mọi phép gán đều copy value</h3>
+<p>Trong Go, phép gán và lời gọi hàm đều copy value. Điều cần xem xét là loại value được copy:</p>
+<ul>
+<li>Với <code>int</code>, giá trị số được copy.</li>
+<li>Với <code>*T</code>, giá trị địa chỉ được copy; hai pointer có thể cùng trỏ tới một object.</li>
+<li>Với <code>[]T</code>, slice descriptor được copy; các descriptor có thể cùng tham chiếu một backing array.</li>
+<li>Với map, giá trị map được copy nhưng các bản sao vẫn truy cập cùng dữ liệu map.</li>
+</ul>
+<div class="codebox">
+<div class="codehead"><span>main.go · chạy bằng Go</span><button class="copy">Sao chép mã</button></div>
+<pre><code>package main
+
+import "fmt"
+
+type Item struct {
+    Count int
+}
+
+func main() {
+    a := &amp;Item{Count: 1}
+    b := a                 // Copy pointer value
+    b.Count = 99
+
+    fmt.Println(a.Count)   // 99
+    fmt.Println(a == b)    // true
+
+    x := []int{1, 2, 3}
+    y := x                 // Copy slice header, share backing array
+    y[0] = 99
+
+    fmt.Println(x)         // [99 2 3]
+    fmt.Println(y)         // [99 2 3]
+}</code></pre>
+</div>
+<p>Quy tắc ngôn ngữ là copy value. Việc dữ liệu có độc lập hay không phụ thuộc vào cấu trúc của value và vùng nhớ mà nó cho phép truy cập.</p>
+<h3>D. Đối chiếu cơ chế nội bộ</h3>
+<table>
+<thead><tr><th>Khía cạnh</th><th>Go</th><th>JavaScript / Node.js</th></tr></thead>
+<tbody>
+<tr><td>Gán object-like value</td><td>Copy value theo kiểu tĩnh; pointer/map/slice có thể tiếp tục truy cập vùng dữ liệu chung.</td><td>Copy reference value; hai biến có thể trỏ tới cùng object.</td></tr>
+<tr><td>Slice / Array</td><td>Array là value có kích thước cố định; slice là descriptor gồm vùng dữ liệu, len và cap theo mô hình khái niệm.</td><td>Array là object có ngữ nghĩa JavaScript; gán biến array copy reference, không clone các phần tử.</td></tr>
+<tr><td>Pointer</td><td>Pointer là kiểu tường minh, có thể dereference và có kiểu đích.</td><td>Không có pointer arithmetic hay dereference operator tổng quát ở cấp JavaScript; object reference được quản lý bởi runtime.</td></tr>
+<tr><td>Memory management</td><td>Compiler quyết định placement; Go runtime quản lý heap và GC.</td><td>V8 quản lý heap JavaScript và GC; stack frame thực thi là khái niệm khác với heap object.</td></tr>
+<tr><td>Allocation optimization</td><td>Escape analysis là phân tích của compiler Go, ảnh hưởng đến stack/heap placement.</td><td>V8 có các chiến lược tối ưu runtime/JIT và quản lý object; không có đối ứng một-một với quyết định escape của Go compiler.</td></tr>
+<tr><td>Đảm bảo</td><td>Ngữ nghĩa assignment được quy định bởi Go specification; bố cục runtime cụ thể không phải API ứng dụng.</td><td>Ngữ nghĩa reference thuộc JavaScript; bố cục object và chiến lược tối ưu là chi tiết của V8.</td></tr>
+</tbody>
+</table>
+<h3>E. Vì sao hai thiết kế khác nhau?</h3>
+<p>Go là ngôn ngữ biên dịch tĩnh, ưu tiên kiểu dữ liệu tường minh, khả năng dự đoán chi phí và mô hình đồng thời tích hợp. Pointer, slice và map là các kiểu có ngữ nghĩa riêng; việc copy value được áp dụng nhất quán, còn chia sẻ dữ liệu xuất phát từ nội dung của value.</p>
+<p>JavaScript ưu tiên mô hình object linh hoạt và tính tiện dụng cho ứng dụng. Object được truy cập thông qua reference value, còn V8 có quyền thay đổi cách biểu diễn và tối ưu hóa bên dưới mà không thay đổi ngữ nghĩa quan sát được của chương trình.</p>
+<p>Không có kết luận tuyệt đối rằng một mô hình tốt hơn. Go giúp nhìn rõ hơn ranh giới giữa value và vùng nhớ được chia sẻ; JavaScript cung cấp mô hình object/reference đơn giản ở cấp ngôn ngữ. Cả hai đều cần tư duy cẩn thận về aliasing và mutation.</p>
+<h3>F. Thí nghiệm: slice header của Go và object reference của JavaScript</h3>
+<p>Đoạn Go dưới đây thể hiện việc copy slice header. Khi capacity còn đủ, <code>append</code> có thể dùng lại backing array; thay đổi phần tử qua slice mới vẫn có thể tác động tới vùng dữ liệu chung.</p>
+<div class="codebox">
+<div class="codehead"><span>slice_alias.go · chạy: go run slice_alias.go</span><button class="copy">Sao chép mã</button></div>
+<pre><code>package main
+
+import "fmt"
+
+func main() {
+    a := make([]int, 2, 4)
+    a[0], a[1] = 1, 2
+
+    b := a
+    b = append(b, 3)
+    b[0] = 100
+
+    fmt.Println("a:", a) // [100 2]
+    fmt.Println("b:", b) // [100 2 3]
+    fmt.Println("len/cap:", len(a), cap(a), len(b), cap(b))
+}</code></pre>
+</div>
+<p>Đối chiếu với JavaScript: gán <code>const b = a</code> không tạo một bản sao descriptor kiểu slice; nó sao chép reference tới cùng array object. Muốn tạo array mới có thể dùng <code>slice()</code> hoặc spread, nhưng đó là shallow copy.</p>
+<div class="codebox">
+<div class="codehead"><span>array_alias.js · chạy: node array_alias.js</span><button class="copy">Sao chép mã</button></div>
+<pre><code>const a = [1, 2];
+const b = a;          // Cùng array object
+b.push(3);
+b[0] = 100;
+
+console.log("a:", a); // [100, 2, 3]
+console.log("b:", b); // [100, 2, 3]
+
+const c = [...a];     // Array mới, shallow copy
+c[0] = 7;
+console.log("a:", a); // [100, 2, 3]
+console.log("c:", c); // [7, 2, 3]</code></pre>
+</div>
+<p>Hai ví dụ có kết quả tương tự ở tình huống đơn giản nhưng cơ chế không giống nhau: Go copy slice header có len/cap riêng và có thể cùng trỏ tới backing array; JavaScript copy reference tới cùng array object. Không được đồng nhất hai abstraction này.</p>
+<h3>G. Mô hình tư duy cần ghi nhớ</h3>
+<div class="callout">
+<strong>Go:</strong> luôn hỏi “value nào được copy, và value đó dẫn tới vùng nhớ nào?”.<br/>
+<strong>Node.js:</strong> với object, hãy hỏi “các biến có đang giữ reference tới cùng object hay không?”.<br/>
+<strong>Điểm chung:</strong> copy biến không nhất thiết tạo bản sao dữ liệu.<br/>
+<strong>Điểm khác:</strong> slice của Go là descriptor có len/cap; JavaScript array là object với ngữ nghĩa riêng.
+</div>
+<h3>Go vs Node.js — Điều cần hiểu sau bài học</h3>
+<ol>
+<li>Go copy slice header; JavaScript gán array thì copy reference tới array object.</li>
+<li>Pointer Go là kiểu tường minh; JavaScript không phơi bày pointer tổng quát như Go.</li>
+<li>Go assignment semantics là quy tắc ngôn ngữ; bố cục slice header thực tế là chi tiết triển khai.</li>
+<li>Escape analysis của Go compiler không đồng nghĩa với các tối ưu allocation/JIT của V8.</li>
+<li>Ở cả hai hệ, aliasing khiến mutation có thể được quan sát từ nhiều biến khác nhau.</li>
+</ol>
+<p><strong>Câu hỏi tư duy:</strong> Nếu truyền một slice vào hàm Go rồi append, trong trường hợp nào caller nhìn thấy phần tử được append, và vì sao câu trả lời khác với việc sửa một phần tử đã tồn tại?</p>
+</section>
+<section id="tools">
+<h2>07 · Công cụ đo hiệu năng và gỡ lỗi</h2>
+<h3>Benchmark và số lần cấp phát bộ nhớ</h3>
+<p>Benchmark đo thời gian thực thi workload. Flag <code>-benchmem</code> bổ sung số byte cấp phát (B/op) và số lần allocation (allocs/op). Ví dụ dưới đây so sánh append có và không preallocate capacity.</p>
+<div class="codebox"><div class="codehead"><span>slice_test.go</span><button class="copy">Sao chép mã</button></div><pre><code>package memory_test
+
+import "testing"
+
+func BenchmarkAppendNoPrealloc(b *testing.B) {
+    for i := 0; i &lt; b.N; i++ {
+        var s []int
+        for j := 0; j &lt; 1000; j++ {
+            s = append(s, j)
+        }
+        benchmarkSink = s
+    }
+}
+
+func BenchmarkAppendPrealloc(b *testing.B) {
+    for i := 0; i &lt; b.N; i++ {
+        s := make([]int, 0, 1000)
+        for j := 0; j &lt; 1000; j++ {
+            s = append(s, j)
+        }
+        benchmarkSink = s
+    }
+}
+
+var benchmarkSink []int</code></pre></div>
+<p>Đặt file trong package test phù hợp (đổi package nếu module của bạn yêu cầu), sau đó chạy:</p>
+<div class="codebox"><div class="codehead"><span>Terminal</span><button class="copy">Sao chép mã</button></div><pre><code>go test -bench=. -benchmem
+go test -bench=Append -benchmem -count=5</code></pre></div>
+<p>Preallocation thường giảm allocation và B/op cho workload có kích thước dự đoán được. Tuy nhiên, benchmark phải đại diện production; chạy nhiều lần và so sánh trên cùng môi trường.</p>
+<h3>Công cụ phát hiện data race</h3>
+<p>Data race xảy ra khi nhiều goroutine truy cập cùng memory location đồng thời, ít nhất một access là write, và không có synchronization phù hợp. Chia sẻ backing array của slice không tự tạo synchronization.</p>
+<div class="codebox"><div class="codehead"><span>race_test.go / command</span><button class="copy">Sao chép mã</button></div><pre><code>go test -race
+go run -race .</code></pre></div>
+<p>Công cụ phát hiện data race instrument chương trình để phát hiện race trên execution paths thực sự chạy. Nó không chứng minh chương trình race-free nếu test chưa đi qua đường code có lỗi; đồng thời làm chương trình chậm và dùng thêm memory.</p>
+<h3>Escape analysis</h3>
+<div class="codebox"><div class="codehead"><span>Terminal</span><button class="copy">Sao chép mã</button></div><pre><code>go build -gcflags="-m" .</code></pre></div>
+<table><thead><tr><th>Tool</th><th>Trả lời câu hỏi</th><th>Khi nên dùng</th></tr></thead><tbody>
+<tr><td><code>-benchmem</code></td><td>Workload tốn bao nhiêu thời gian/allocation?</td><td>So sánh implementation, preallocation, copy strategy.</td></tr>
+<tr><td><code>-race</code></td><td>Có unsynchronized concurrent access trong path đã chạy?</td><td>CI, test concurrency, integration test.</td></tr>
+<tr><td><code>-gcflags="-m"</code></td><td>Compiler inline/escape value thế nào?</td><td>Điều tra allocation và hiểu compiler decisions.</td></tr>
+</tbody></table>
+<h3>Quy trình phân tích hiệu năng</h3>
+<ol><li>Xác định symptom đo được: latency, throughput, heap growth, GC activity.</li><li>Viết benchmark đại diện, lưu baseline.</li><li>Chạy <code>go test -bench=. -benchmem</code>.</li><li>Dùng CPU/heap profile nếu cần; không suy luận từ một con số duy nhất.</li><li>Thay đổi một yếu tố, chạy lại nhiều lần.</li><li>Chạy correctness tests và race detector trước khi kết luận.</li></ol>
+</section>
+<section id="mistakes">
+<h2>08 · Những lỗi lập trình Go thường gặp</h2>
+<ol>
+<li><strong>Cho rằng struct argument là reference.</strong> Struct được copy theo value. Truyền <code>*T</code> khi cần mutate object gốc.</li>
+<li><strong>Copy slice rồi nghĩ dữ liệu độc lập.</strong> <code>b := a</code> chỉ copy header. Dùng <code>make</code> + <code>copy</code> hoặc <code>slices.Clone</code>.</li>
+<li><strong>Bỏ qua return value của append.</strong> Luôn viết <code>s = append(s, x)</code>; header mới có thể trỏ array khác.</li>
+<li><strong>Giả định append luôn allocate.</strong> Nếu capacity đủ, array có thể được reuse và tạo aliasing.</li>
+<li><strong>Giả định append luôn reuse.</strong> Nếu capacity không đủ, array mới được cấp phát; slice cũ vẫn trỏ vùng cũ.</li>
+<li><strong>Hard-code growth factor.</strong> Growth strategy là implementation detail, không phải contract ngôn ngữ.</li>
+<li><strong>Giữ subslice nhỏ của buffer lớn.</strong> Subslice có thể giữ backing array lớn reachable; clone phần cần giữ nếu lifetime dài.</li>
+<li><strong>Dùng pointer để tránh mọi copy.</strong> Pointer có indirection và aliasing trade-off; benchmark trước khi tối ưu.</li>
+<li><strong>Cho rằng return pointer local là lỗi.</strong> Go đảm bảo lifetime hợp lệ; compiler có thể heap-allocate nếu cần.</li>
+<li><strong>Cho rằng local luôn ở stack.</strong> Escape analysis và compiler optimization quyết định placement.</li>
+<li><strong>Concurrent mutate shared slice.</strong> Shared backing array không đồng bộ hóa. Dùng mutex, channel hoặc ownership rõ ràng.</li>
+<li><strong>Dùng cap như ranh giới bảo vệ.</strong> Cap giới hạn reslicing từ header hiện tại, không ngăn slice khác truy cập vùng overlap.</li>
+</ol>
+<div class="callout"><strong>Checklist khi review slice/pointer code</strong><br/>Ai sở hữu dữ liệu? Có alias nào không? append có thể đổi backing array không? Object sống bao lâu? Có concurrent mutation không? Có benchmark/profile chứng minh bottleneck không?</div>
+</section>
+<section id="exercises">
+<h2>09 · Bài tập thực hành</h2>
+<h3>Exercise 1 · Pointer swap</h3>
+<p>Viết hàm <code>swap(a, b *int)</code> hoán đổi hai số. Hàm cần xử lý nil pointer an toàn. Kiểm tra bằng một test có cả trường hợp nil.</p>
+<h3>Exercise 2 · Clone slice</h3>
+<p><code>cloneInts(src []int) []int</code> tạo backing array độc lập và giữ nguyên semantics khi input là nil.</p>
+<h3>Exercise 3 · Append unique</h3>
+<p>Viết <code>appendUnique(dst []string, values ...string) []string</code> chỉ thêm giá trị chưa có. Phân tích độ phức tạp thời gian và allocation.</p>
+<h3>Exercise 4 · Aliasing experiment</h3>
+<p>Tạo hai subslice overlap. Mutate một slice và chứng minh slice còn lại nhìn thấy thay đổi. Sau đó clone một view và chứng minh bản clone độc lập.</p>
+<h3>Exercise 5 · Benchmark capacity</h3>
+<p>Viết hai benchmark: append 1.000 integers vào slice không preallocate và slice preallocate. So sánh ns/op, B/op, allocs/op. Không giả định kết quả trước khi chạy.</p>
+<h3>Gợi ý và lời giải tham khảo</h3>
+<div class="codebox"><div class="codehead"><span>solutions.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+func swap(a, b *int) {
+    if a == nil || b == nil {
+        return
+    }
+    *a, *b = *b, *a
+}
+
+func cloneInts(src []int) []int {
+    if src == nil {
+        return nil
+    }
+    dst := make([]int, len(src))
+    copy(dst, src)
+    return dst
+}</code></pre></div>
+<p>Với appendUnique, một map[string]struct{} cho phép membership lookup kỳ vọng O(1), đưa tổng thời gian kỳ vọng về O(n+m), đổi lại map allocation và hash overhead. Chọn implementation theo kích thước dữ liệu và yêu cầu thực tế.</p>
+</section>
+<section id="quiz">
+<h2>10 · Kiểm tra kiến thức và đáp án</h2>
+<p>Chọn một đáp án cho mỗi câu. Hệ thống phản hồi ngay và cập nhật điểm. Bạn có thể làm lại bất kỳ lúc nào.</p>
+<div class="interactive" id="quizApp">
+<div class="scoreline"><strong>Kiểm tra kiến thức</strong><span id="score">0 / 8 câu đã trả lời</span></div>
+<div id="questions"></div>
+<div class="controls"><button class="action" id="resetQuiz">Làm lại bài kiểm tra</button></div>
+</div>
+<h3>Dự đoán kết quả · Tự suy luận trước khi xem đáp án</h3>
+<div class="codebox"><div class="codehead"><span>Challenge A</span><button class="copy">Sao chép mã</button></div><pre><code>a := []int{1, 2, 3, 4}
+b := a[:2]
+b = append(b, 9)
+fmt.Println(a, b)</code></pre><div class="output">Đáp án: [1 2 9 4] [1 2 9]
+Giải thích: len(b)=2, cap(b)=4 nên append reuse array và ghi vào index 2. a có len=4 nên hiển thị phần tử vừa bị ghi.</div></div>
+<div class="codebox"><div class="codehead"><span>Challenge B</span><button class="copy">Sao chép mã</button></div><pre><code>x := 5
+p := &amp;x
+q := p
+*q = 11
+fmt.Println(x, *p)</code></pre><div class="output">Đáp án: 11 11
+Giải thích: p và q là hai pointer value chứa cùng địa chỉ của x.</div></div>
+<div class="codebox"><div class="codehead"><span>Challenge C</span><button class="copy">Sao chép mã</button></div><pre><code>s := make([]int, 2, 2)
+s[0], s[1] = 1, 2
+t := append(s, 3)
+t[0] = 7
+fmt.Println(s, t)</code></pre><div class="output">Đáp án: [1 2] [7 2 3]
+Giải thích: capacity không đủ nên append tạo backing array mới; t không còn chia sẻ array với s.</div></div>
+<h3>Đáp án · 10 câu hỏi tự luận</h3>
+<ol>
+<li><strong>Go truyền argument theo value hay reference?</strong> Theo value. Slice argument copy header; Data có thể vẫn trỏ cùng backing array.</li>
+<li><strong>Copy pointer có tạo object mới không?</strong> Không. Nó copy địa chỉ; cả hai pointer có thể trỏ cùng object.</li>
+<li><strong>Slice header có gì?</strong> Data, Len, Cap; Len là số element hiện có, Cap là giới hạn reslice từ đầu view.</li>
+<li><strong>Với s := a[2:5], len/cap là gì?</strong> Len = 3; cap = len(a)-2 nếu a là slice và view bắt đầu tại index 2.</li>
+<li><strong>Khi nào append reuse array?</strong> Khi capacity hiện tại đủ cho element mới.</li>
+<li><strong>Khi append vượt cap?</strong> Runtime tạo backing array mới, copy element cũ và trả về header mới.</li>
+<li><strong>Shallow copy khác independent copy?</strong> Shallow copy header và tiếp tục chia sẻ storage; independent copy tạo storage mới và copy element.</li>
+<li><strong>Escape analysis làm gì?</strong> Ước lượng lifetime/aliasing để compiler quyết định stack/heap placement và tối ưu.</li>
+<li><strong>Vì sao return pointer local hợp lệ?</strong> Compiler đảm bảo object sống đủ lâu, thường chuyển lên heap nếu cần.</li>
+<li><strong>Công cụ phát hiện data race chứng minh không có race?</strong> Không. Nó chỉ phát hiện race trên các execution path đã chạy và được instrument.</li>
+</ol>
+</section>
+<section id="reference">
+<h2>Tra cứu nhanh</h2>
+<table><thead><tr><th>Code</th><th>Điều được copy</th><th>Storage có thể dùng chung?</th></tr></thead><tbody>
+<tr><td><code>y := x</code> với int</td><td>Integer value</td><td>Không</td></tr>
+<tr><td><code>q := p</code> với *T</td><td>Pointer address</td><td>Có, cùng object</td></tr>
+<tr><td><code>b := a</code> với []T</td><td>Slice header</td><td>Có, cùng backing array</td></tr>
+<tr><td><code>copy(dst, src)</code></td><td>Element values</td><td>Không nếu dst có array riêng</td></tr>
+<tr><td><code>append(s, x)</code></td><td>Header kết quả</td><td>Phụ thuộc capacity</td></tr>
+</tbody></table>
+<h3>Các lệnh cần ghi nhớ</h3>
+<div class="codebox"><div class="codehead"><span>Go toolchain</span><button class="copy">Sao chép mã</button></div><pre><code>go test -bench=. -benchmem
+go test -race
+go run -race .
+go build -gcflags="-m" .</code></pre></div>
+<h3>Tài liệu đọc thêm</h3>
+<ul>
+<li><a href="https://go.dev/ref/spec" rel="noreferrer" target="_blank">The Go Programming Language Specification</a> – assignment, calls, pointers, slices.</li>
+<li><a href="https://go.dev/blog/slices-intro" rel="noreferrer" target="_blank">Go Slices: usage and internals</a>.</li>
+<li><a href="https://go.dev/ref/mem" rel="noreferrer" target="_blank">The Go Memory Model</a>.</li>
+<li><a href="https://pkg.go.dev/cmd/go" rel="noreferrer" target="_blank">Go command documentation</a>.</li>
+</ul>
+<div class="callout"><strong>Tóm tắt mô hình tư duy</strong><br/>Go luôn copy value khi gán và truyền argument. Pointer copy địa chỉ; slice copy header. Dữ liệu được chia sẻ hay độc lập phụ thuộc vào object/backing storage mà value đó trỏ tới. Hiểu rõ điều này là nền tảng để dự đoán aliasing, allocation và concurrency behavior.</div>
+</section>
+<div class="chapter-end">Kết thúc Bài 01 · Go chuyên sâu</div>
+</article>
+<footer>Go chuyên sâu · Bài 01 · Tài liệu học tập độc lập. Một số chi tiết của compiler/runtime có thể thay đổi theo phiên bản Go; hãy kiểm chứng bằng đúng bộ công cụ Go bạn đang sử dụng.</footer>
+</main>
+</div>
+<button aria-label="Về đầu trang" class="topbtn" id="topBtn" title="Về đầu trang">↑</button>
+<script>
+"use strict";
+(function(){
+  const $ = (id) => document.getElementById(id);
+
+  // Copy buttons: copy the source text only, with a graceful fallback.
+  document.querySelectorAll(".copy").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const code = button.closest(".codebox").querySelector("pre").innerText;
+      try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = "Copied";
+      } catch (_) {
+        const area = document.createElement("textarea");
+        area.value = code; document.body.appendChild(area); area.select();
+        try { document.execCommand("copy"); button.textContent = "Copied"; }
+        catch (_) { button.textContent = "Select code"; }
+        area.remove();
+      }
+      setTimeout(() => button.textContent = "Copy code", 1300);
+    });
+  });
+
+  // Pointer value/reference experiment.
+  function runPointer(){
+    const original = Number($("ptrX").value || 0);
+    const changed = Number($("ptrSet").value || 0);
+    const copiedValue = original;
+    let x = original;
+    const p = { address: "x@0x100", get: () => x, set: (v) => { x = v; } };
+    const q = p; // copy pointer value: same referenced cell
+    const before = `Initial: x=${x}; copiedValue=${copiedValue}; p and q both point to x`;
+    q.set(changed);
+    const after = `After *q = ${changed}: x=${x}; *p=${p.get()}; *q=${q.get()}`;
+    $("ptrResult").textContent = before + "\n" + after +
+      `\nA separate integer copy remains ${copiedValue}. Pointer copy does not clone the target object.`;
+  }
+  $("ptrRun").addEventListener("click", runPointer);
+  $("ptrReset").addEventListener("click", () => {
+    $("ptrX").value = 10; $("ptrSet").value = 42; runPointer();
+  });
+  runPointer();
+
+  // Slice simulator. Capacity growth after allocation is intentionally illustrative.
+  let current = null;
+  function createSliceState(){
+    let len = Math.max(0, Math.min(12, Number($("sliceLen").value || 0)));
+    let cap = Math.max(0, Math.min(12, Number($("sliceCap").value || 0)));
+    if(cap < len) cap = len;
+    $("sliceCap").value = cap;
+    return {len, cap, data:Array.from({length:cap},(_,i)=>i<len?(i+1)*10:null)};
+  }
+  function renderCells(node, state, appendIndex, oldCap){
+    node.innerHTML = "";
+    state.data.forEach((value,i)=>{
+      const cell=document.createElement("span");
+      cell.className="cell"+(i<state.len?" used":"")+(i===appendIndex?" appended":"");
+      cell.textContent=value===null?"·":String(value);
+      cell.title=i<state.len?"Element thuộc slice":"Unused capacity";
+      node.appendChild(cell);
+    });
+    if(!state.data.length){node.textContent="(backing array rỗng)";}
+  }
+  function resetSlice(){
+    current=createSliceState();
+    renderCells($("beforeArray"),current,-1,current.cap);
+    renderCells($("afterArray"),current,-1,current.cap);
+    $("sliceStatus").textContent="Ready · chưa append";
+    $("sliceStatus").className="status";
+    $("sliceMeta").textContent=`Slice header: Len=${current.len}, Cap=${current.cap}\nBacking array length=${current.data.length}`;
+  }
+  function appendSlice(){
+    const base=current || createSliceState();
+    const value=Number($("sliceValue").value||0);
+    const before={len:base.len,cap:base.cap,data:base.data.slice()};
+    renderCells($("beforeArray"),before,-1,before.cap);
+    let after, reused=base.len<base.cap, appendIndex=base.len;
+    if(reused){
+      after={len:base.len+1,cap:base.cap,data:base.data.slice()};
+      after.data[base.len]=value;
+    }else{
+      const newCap=Math.max(base.len+1, base.cap===0?1:base.cap*2);
+      after={len:base.len+1,cap:newCap,data:base.data.slice(0,base.len)};
+      while(after.data.length<newCap) after.data.push(null);
+      after.data[base.len]=value;
+    }
+    renderCells($("afterArray"),after,appendIndex,after.cap);
+    $("sliceStatus").textContent=reused
+      ?"Backing array REUSED · capacity còn đủ"
+      :"NEW backing array · capacity cũ không đủ";
+    $("sliceStatus").className="status "+(reused?"good":"bad");
+    $("sliceMeta").textContent=
+      `Before: Len=${before.len}, Cap=${before.cap}, Data=${JSON.stringify(before.data)}\n`+
+      `After:  Len=${after.len}, Cap=${after.cap}, Data=${JSON.stringify(after.data)}\n`+
+      `Result: append returned a new slice header. ${reused?"Data address is conceptually unchanged.":"Data points to a newly allocated backing array."}\n`+
+      `Note: illustrative growth policy only; Go runtime capacity growth is implementation-dependent.`;
+    current=after;
+    $("sliceLen").value=after.len;
+    $("sliceCap").value=after.cap;
+  }
+  $("sliceRun").addEventListener("click",appendSlice);
+  $("sliceReset").addEventListener("click",resetSlice);
+  ["sliceLen","sliceCap"].forEach(id=>$(id).addEventListener("change",resetSlice));
+  resetSlice();
+
+  // Knowledge check: feedback and live score.
+  const quiz = [
+    {q:"Go truyền function arguments theo cơ chế nào?",o:["Pass-by-reference","Pass-by-value","Copy-on-write","Tùy kiểu dữ liệu"],a:1,e:"Go truyền mọi argument theo value. Slice/pointer value được copy nhưng có thể tiếp tục tham chiếu cùng storage."},
+    {q:"Khi thực hiện q := p với p là *int, điều gì xảy ra?",o:["Integer được clone","Một object mới được cấp phát","Địa chỉ được copy; hai pointer có thể trỏ cùng object","p và q trở thành cùng một biến"],a:2,e:"Pointer value chứa địa chỉ. Copy nó không tạo object mới và cũng không làm hai biến pointer thành một."},
+    {q:"Slice header có những thành phần khái niệm nào?",o:["Data, Len, Cap","Start, End, Size","Pointer, Mutex, Length","Array, Index, Capacity"],a:0,e:"Slice header được mô tả bởi Data pointer, Len và Cap."},
+    {q:"Với s := a[2:5], len(s) bằng bao nhiêu?",o:["5","2","3","cap(a)"],a:2,e:"High bound 5 là exclusive, do đó len = 5 - 2 = 3."},
+    {q:"Khi nào append có thể reuse backing array?",o:["Mọi lần append","Khi len bằng 0","Khi capacity hiện tại đủ","Chỉ khi slice là nil"],a:2,e:"Nếu capacity đủ, runtime có thể ghi element mới vào phần còn trống của array hiện tại."},
+    {q:"Điều gì xảy ra khi append vượt capacity?",o:["Chương trình panic","Runtime cấp backing array mới và copy element cũ","Slice cũ tự tăng capacity","Array cũ bị resize tại chỗ"],a:1,e:"Append tạo storage mới đủ chứa dữ liệu và trả về slice header mới. Slice cũ không tự cập nhật."},
+    {q:"Return pointer tới local variable có luôn sai không?",o:["Có, luôn dangling","Có, trừ khi dùng global","Không; compiler đảm bảo lifetime hợp lệ","Chỉ đúng với struct"],a:2,e:"Compiler có thể đưa object lên heap nếu cần; pointer vẫn hợp lệ sau khi function return."},
+    {q:"Race detector bảo đảm điều gì?",o:["Chứng minh không có race","Phát hiện race trên các execution path đã chạy và được instrument","Tự thêm mutex","Chỉ đo hiệu năng"],a:1,e:"Không phát hiện được lỗi trên path chưa chạy; nó là công cụ dynamic detection, không phải chứng minh hình thức."}
+  ];
+  const root=$("questions");
+  const answers={};
+  function renderQuiz(){
+    root.innerHTML="";
+    quiz.forEach((item,i)=>{
+      const wrap=document.createElement("div");wrap.className="question";
+      const q=document.createElement("p");q.textContent=`${i+1}. ${item.q}`;wrap.appendChild(q);
+      const opts=document.createElement("div");opts.className="options";
+      item.o.forEach((label,j)=>{
+        const lab=document.createElement("label");
+        const radio=document.createElement("input");radio.type="radio";radio.name=`q${i}`;radio.value=j;
+        radio.checked=answers[i]===j;
+        radio.addEventListener("change",()=>{answers[i]=j;showFeedback(i,wrap);updateScore();});
+        lab.append(radio,document.createTextNode(label));opts.appendChild(lab);
+      });
+      wrap.appendChild(opts);
+      const feedback=document.createElement("div");feedback.className="feedback";feedback.id=`feedback${i}`;
+      wrap.appendChild(feedback);root.appendChild(wrap);
+      if(answers[i]!==undefined) showFeedback(i,wrap);
+    });
+    updateScore();
+  }
+  function showFeedback(i,wrap){
+    const box=wrap.querySelector(".feedback"), correct=answers[i]===quiz[i].a;
+    box.className="feedback show "+(correct?"correct":"wrong");
+    box.textContent=(correct?"Chính xác. ":"Chưa đúng. ")+quiz[i].e;
+  }
+  function updateScore(){
+    const count=Object.keys(answers).length;
+    const score=quiz.filter((q,i)=>answers[i]===q.a).length;
+    $("score").textContent=`${score} / ${quiz.length} đúng · ${count} / ${quiz.length} đã trả lời`;
+  }
+  $("resetQuiz").addEventListener("click",()=>{Object.keys(answers).forEach(k=>delete answers[k]);renderQuiz();});
+  renderQuiz();
+
+  // Reading progress, active chapter, back-to-top.
+  const sections=[...document.querySelectorAll("main section[id]")];
+  const links=[...document.querySelectorAll(".toc a")];
+  function updateScroll(){
+    const doc=document.documentElement;
+    const max=doc.scrollHeight-innerHeight;
+    $("progressBar").style.width=(max>0?(scrollY/max)*100:0)+"%";
+    $("topBtn").classList.toggle("show",scrollY>500);
+    let active=sections[0]?.id;
+    sections.forEach(section=>{if(section.getBoundingClientRect().top<150)active=section.id;});
+    links.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+active));
+  }
+  addEventListener("scroll",updateScroll,{passive:true});
+  addEventListener("resize",updateScroll);
+  $("topBtn").addEventListener("click",()=>scrollTo({top:0,behavior:"smooth"}));
+  updateScroll();
+})();
+
+
+(function(){
+  const source = document.getElementById("go-source");
+  const output = document.getElementById("go-output");
+  const status = document.getElementById("go-status");
+  const run = document.getElementById("go-run");
+  const reset = document.getElementById("go-reset");
+  if (!source || !output || !status || !run || !reset) return;
+  const initial = source.value;
+  function setStatus(text){ status.textContent = text; }
+  async function execute(){
+    const code = source.value;
+    run.disabled = true;
+    run.textContent = "Đang chạy…";
+    output.classList.remove("error");
+    output.textContent = "Đang gửi mã đến Go Playground…";
+    setStatus("Đang biên dịch");
+    try {
+      const body = new URLSearchParams({body: code, version: "2"});
+      const response = await fetch("/compile", {
+        method: "POST",
+        headers: {"Content-Type":"application/x-www-form-urlencoded"},
+        body: body.toString()
+      });
+      if (!response.ok) throw new Error("Dịch vụ trả về HTTP " + response.status);
+      const result = await response.json();
+      let text = "";
+      if (result.Errors) text += result.Errors;
+      if (Array.isArray(result.Events)) {
+        for (const event of result.Events) {
+          if (event.Message) text += event.Message;
+        }
+      }
+      if (!text) text = result.Error || "Chương trình chạy xong nhưng không có output.";
+      output.textContent = text;
+      if (result.Errors || result.Error) {
+        output.classList.add("error");
+        setStatus("Có lỗi");
+      } else {
+        setStatus("Hoàn tất");
+      }
+    } catch (err) {
+      output.classList.add("error");
+      const isCors = err instanceof TypeError;
+      output.textContent = isCors
+        ? "Không thể kết nối tới endpoint /compile. Hãy chắc chắn bạn đã mở giáo trình qua http://localhost:8080 và server Go đang chạy."
+        : "Không thể chạy chương trình: " + err.message + "\nHãy kiểm tra server Go đang chạy tại localhost:8080.";
+      setStatus(isCors ? "Bị chặn bởi CORS" : "Không kết nối được");
+    } finally {
+      run.disabled = false;
+      run.textContent = "▶ Chạy";
+    }
+  }
+  run.addEventListener("click", execute);
+  reset.addEventListener("click", function(){
+    source.value = initial;
+    output.classList.remove("error");
+    output.textContent = "Đã khôi phục mã ban đầu. Nhấn “Chạy” để thực thi.";
+    setStatus("Chưa chạy");
+  });
+  source.addEventListener("keydown", function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      execute();
+    }
+  });
+})();
+</script>
+</body>
+</html>

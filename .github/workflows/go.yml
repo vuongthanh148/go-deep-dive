@@ -1,0 +1,30 @@
+name: Go checks
+
+on:
+  push:
+    paths:
+      - "playground/**"
+      - ".github/workflows/go.yml"
+  pull_request:
+    paths:
+      - "playground/**"
+      - ".github/workflows/go.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache-dependency-path: playground/go.mod
+      - name: Format check
+        working-directory: playground
+        run: test -z "$(gofmt -l .)"
+      - name: Test
+        working-directory: playground
+        run: go test ./...

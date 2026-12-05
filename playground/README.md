@@ -1,10 +1,11 @@
-# Chạy Go Playground local
+# Chạy Go Playground local và từ ChatGPT Preview
 
-Editor nằm trong HTML; nút **Chạy** gửi mã tới endpoint `/compile` của server local. Server chuyển tiếp request tới Go Playground chính thức.
+Editor nằm trong HTML; nút **Chạy** gửi mã tới endpoint `/compile` của server Go. Server chuyển tiếp request tới Go Playground chính thức.
 
 ## Yêu cầu
 - Go 1.23 trở lên.
 - Kết nối Internet để gửi mã tới dịch vụ Go Playground.
+- Chỉ khi muốn chạy từ ChatGPT Preview: cài `cloudflared` (macOS: `brew install cloudflared`).
 
 ## Cách chạy thông thường (cùng origin)
 
@@ -15,48 +16,74 @@ cd playground
 go run .
 ```
 
-Mở [http://localhost:8080](http://localhost:8080). Vì trang HTML và endpoint `/compile` cùng origin, bạn không cần cấu hình CORS.
+Mở [http://localhost:8080](http://localhost:8080). Vì trang HTML và endpoint `/compile` cùng origin, không cần cấu hình CORS.
 
 Không mở HTML bằng cách nhấp đúp.
 
 ## Dùng nút Run từ ChatGPT Preview
 
-ChatGPT Preview không nằm trên origin `http://localhost:8080`. Vì vậy đường dẫn tương đối `/compile` sẽ trỏ vào host Preview, không phải server local. HTML hiện tự dùng URL tuyệt đối `http://localhost:8080/compile` khi nó được mở từ Preview.
+ChatGPT Preview chạy trong một origin riêng. Edge/Preview có thể chặn website trong iframe kết nối tới `localhost` do Local Network Access hoặc sandbox policy. CORS không thể tự vượt qua chặn này.
 
-Để server chấp nhận request cross-origin, cần thêm **origin chính xác** của Preview vào allowlist:
+Cách thử nghiệm thuận tiện hơn là dùng HTTPS Quick Tunnel. Quick Tunnel tạo URL `trycloudflare.com` tạm thời trỏ về server local.
 
-1. Mở Lesson 01 trong ChatGPT Preview.
-2. Tìm dòng `Preview origin: ...` bên dưới editor.
-3. Nếu đó là một origin HTTPS cụ thể, sao chép nguyên origin (chỉ scheme + host + port, không có path).
-4. Khởi động lại server với origin đó trong biến môi trường.
+### Bước 1 — Lấy chính xác Preview origin
+
+Trong Lesson 01, xem dòng **Preview origin** bên dưới editor. Sao chép toàn bộ origin (chỉ scheme + hostname + port nếu có; không thêm path). Ví dụ hình thức:
+
+```text
+https://<preview-host>
+```
+
+### Bước 2 — Khởi động Go server với CORS allowlist
 
 macOS / Linux:
 
 ```bash
 cd playground
-PLAYGROUND_ALLOWED_ORIGINS="http://localhost:8080,http://127.0.0.1:8080,https://PREVIEW-ORIGIN-HERE" go run .
+PLAYGROUND_ALLOWED_ORIGINS="http://localhost:8080,http://127.0.0.1:8080,https://<preview-host>" go run .
 ```
 
-PowerShell:
+Thay `https://<preview-host>` bằng origin đầy đủ vừa sao chép. Không thêm dấu `/` ở cuối. Mặc định server bind vào `127.0.0.1:8080`.
 
-```powershell
-cd playground
-$env:PLAYGROUND_ALLOWED_ORIGINS="http://localhost:8080,http://127.0.0.1:8080,https://PREVIEW-ORIGIN-HERE"
-go run .
+### Bước 3 — Mở một Terminal thứ hai và khởi động tunnel
+
+Cài đặt nếu chưa có:
+
+```bash
+brew install cloudflared
 ```
 
-Thay `https://PREVIEW-ORIGIN-HERE` bằng đúng giá trị hiển thị. Không thêm dấu `/` ở cuối.
+Sau đó chạy:
 
-**Không thêm `null` và không dùng `*`**. Origin `null` thường biểu thị một tài liệu có opaque origin/sandbox; cho phép nó sẽ mở quyền quá rộng và không giải quyết được các giới hạn iframe/Local Network Access.
+```bash
+cloudflared tunnel --url http://localhost:8080
+```
 
-## Giới hạn riêng của ChatGPT Preview và Edge
+Cloudflare sẽ in ra URL dạng `https://random-words.trycloudflare.com`. Giữ cả hai tiến trình (Go server và cloudflared) đang chạy.
 
-- ChatGPT code preview chạy trong sandbox; chính sách network access của Preview/workspace có thể yêu cầu cấp quyền hoặc chặn kết nối ngoài.
-- Microsoft Edge từ phiên bản 143 áp dụng Local Network Access khi trang public kết nối tới localhost. Edge yêu cầu quyền người dùng; request từ iframe còn phụ thuộc việc trang cha có cấp quyền `local-network-access` cho iframe hay không.
-- CORS chỉ quyết định server có cho phép một origin đọc response hay không. Nó không thể vượt qua CSP, sandbox hoặc Permissions Policy của iframe.
-- Nếu Preview origin là `null`, hoặc Edge báo quyền Local Network bị chặn, chạy Lesson 01 qua tab riêng `http://localhost:8080`. Cách này cùng origin và là phương án local ổn định nhất.
-- Nếu cần chạy ngay trong Preview mà host không cấp Local Network Access, cần triển khai proxy thành một HTTPS endpoint công khai có authentication và CORS allowlist; không nên mở local proxy ra mọi origin.
+### Bước 4 — Dán endpoint vào editor trong ChatGPT Preview
 
-## Giới hạn thực thi
+Ở ô **Địa chỉ dịch vụ chạy mã (Compile endpoint)**, nhập:
 
-Go Playground chạy code trong sandbox có giới hạn CPU, memory và thời gian. Không dùng để benchmark, truy cập mạng, đọc/ghi file tùy ý hoặc kiểm thử production.
+```text
+https://random-words.trycloudflare.com/compile
+```
+
+Thay hostname bằng URL tunnel thật được in trong Terminal, rồi bấm **Áp dụng** và **Chạy**.
+
+### Bước 5 — Đóng tunnel sau khi học xong
+
+Nhấn `Ctrl+C` trong Terminal đang chạy cloudflared. Quick Tunnel dừng hoạt động khi tiến trình kết thúc; hostname mới sẽ được tạo ở lần chạy tiếp theo.
+
+## Lưu ý bảo mật
+
+- Quick Tunnel là public URL: bất kỳ ai có URL đều có thể truy cập service trong thời gian tunnel chạy. CORS allowlist chỉ giới hạn browser nào được đọc response; nó không phải authentication và không ngăn client tự gửi HTTP request.
+- Chỉ dùng tunnel tạm thời cho mục đích học; không chia sẻ URL và tắt tunnel ngay sau khi sử dụng.
+- Không dùng cách này cho dữ liệu nhạy cảm hoặc workload production. Nếu cần sử dụng lâu dài, triển khai endpoint HTTPS riêng có authentication, rate limiting và monitoring.
+- Quick Tunnels dành cho testing/development, không có uptime guarantee; hostname đổi mỗi lần khởi động và giới hạn tối đa 200 request đồng thời.
+- Không thêm origin `null` và không cấu hình wildcard `*`.
+- Nếu Edge/Preview vẫn chặn request tới tunnel URL, kiểm tra Network Access của Preview và lỗi CORS trong DevTools. Dùng tab riêng `http://localhost:8080` là phương án local ổn định.
+
+## Giới hạn Go Playground
+
+Code chạy trong sandbox của Go Playground với giới hạn CPU, memory và thời gian. Không dùng để benchmark, truy cập mạng, đọc/ghi file tùy ý hoặc kiểm thử production.

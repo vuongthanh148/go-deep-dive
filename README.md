@@ -48,7 +48,8 @@ Bắt đầu từ [exercises/phase-01](exercises/phase-01/README.md).
 - Cuối mỗi bài có mục **Go vs Node.js — Điều cần hiểu sau bài học**.
 
 ## Tiến độ
-- [x] Lesson 01 — Memory Model, Values, Pointers, Slices, Stack & Heap
+- [x] [Lesson 01 — Memory Model, Values, Pointers, Slices, Stack & Heap](docs/lessons/phase-01/Go-Lesson-01-Memory-Model.html)
+- [x] [Lesson 02 — Maps, Interfaces, any và Typed Nil](docs/lessons/phase-01/Go-Lesson-02-Maps-Interfaces-Typed-Nil.html)
 - [ ] Các bài tiếp theo sẽ được bổ sung theo lộ trình 24 tuần.
 
 ## Cấu trúc repository

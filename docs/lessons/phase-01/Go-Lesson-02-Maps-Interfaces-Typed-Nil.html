@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go chuyên sâu – Bài 02: Map, Interface, Any và Typed Nil</title>
+<style>
+:root{--ink:#202b38;--muted:#647386;--blue:#245f9e;--teal:#147d83;--line:#dce4eb;--paper:#fff;--green:#26734d;--red:#b34242;--gold:#98651b;--sidebar:276px;--reading:820px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:28px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.78 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}button,input,select{font:inherit}
+.progress{position:fixed;z-index:20;inset:0 0 auto;height:3px;background:#edf1f4}.progress span{display:block;height:100%;width:0;background:var(--teal)}
+.layout{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);padding:30px 20px 24px;background:#fcfdfe}
+.brand{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--teal);text-transform:uppercase}
+.side-title{font-size:17px;font-weight:750;line-height:1.35;margin:10px 0 24px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:#8995a2;font-weight:800;margin:20px 0 9px}
+.toc{list-style:none;margin:0;padding:0}.toc a{display:block;padding:7px 10px;margin:2px 0;border-radius:6px;color:#536273;font-size:12.5px;line-height:1.45;border-left:2px solid transparent}
+.toc a.active{color:var(--blue);background:#edf4fa;border-left-color:var(--blue);font-weight:700}
+.side-foot{font-size:11px;color:#8995a2;margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+main{min-width:0;padding:54px clamp(22px,5vw,76px) 90px}.content{max-width:var(--reading);margin:0 auto}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:var(--teal);font-weight:800}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.12;letter-spacing:-.04em;color:#17324d;margin:14px 0 18px}
+h2{font-size:29px;line-height:1.25;letter-spacing:-.025em;color:#17324d;margin:66px 0 18px;padding-top:18px;border-top:1px solid var(--line)}
+h3{font-size:19px;line-height:1.35;color:#245f83;margin:34px 0 10px}h4{font-size:15px;color:#245f83;margin:22px 0 8px}
+p{margin:0 0 16px}.lede{font-size:19px;line-height:1.65;color:#526477;max-width:720px}
+.meta{display:flex;gap:16px;flex-wrap:wrap;color:#788695;font-size:12px;margin:25px 0 30px}.rule{height:3px;width:76px;background:var(--teal);margin:28px 0}
+.callout{border-left:3px solid var(--teal);background:#f2f7f8;padding:14px 17px;margin:20px 0 24px;border-radius:0 7px 7px 0}
+.callout strong{color:#155f65}.warning{border-left-color:#c28a36;background:#fbf7ef}
+ul,ol{padding-left:24px;margin:8px 0 20px}li{padding-left:4px;margin:5px 0}
+figure{margin:26px 0 30px;padding:15px 12px 10px;border:1px solid var(--line);border-radius:9px;background:#fff}
+figure svg{display:block;width:100%;height:auto;max-height:350px}figcaption{font-size:12px;line-height:1.5;color:#718091;margin:9px 5px 0}svg text{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.codebox{margin:18px 0 24px;border:1px solid #dbe2e9;border-radius:8px;overflow:hidden;background:#f5f7fa}
+.codehead{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:#edf1f5;border-bottom:1px solid #dbe2e9;font-size:11px;color:#667587}
+.copy{border:1px solid #cbd5df;background:white;color:#435366;border-radius:5px;padding:3px 9px;font-size:11px;cursor:pointer}
+pre{margin:0;padding:15px 17px;overflow:auto;font:12.5px/1.65 "SFMono-Regular",Consolas,"Liberation Mono",monospace;color:#263648;tab-size:4}
+code{font-family:"SFMono-Regular",Consolas,monospace;font-size:.91em;background:#f0f3f6;padding:2px 4px;border-radius:3px}pre code{background:none;padding:0;font-size:inherit}
+.output{border-top:1px solid #e1e7ed;padding:10px 15px;background:#fbfcfd;font:12px/1.6 "SFMono-Regular",Consolas,monospace;color:#3f5b4d;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;margin:18px 0 26px;font-size:13px;line-height:1.55}
+th,td{border:1px solid var(--line);padding:10px 11px;text-align:left;vertical-align:top}th{background:#f1f5f8;color:#30465b;font-weight:700}
+.small{font-size:13px;color:var(--muted)}
+.interactive{margin:30px 0;padding:20px;border:1px solid #d9e3ea;border-radius:10px;background:#fbfdfe}.interactive h3{margin:0 0 8px}
+.controls{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin:15px 0}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#5e6c7b}
+.field input,.field select{min-width:145px;border:1px solid #cbd5df;border-radius:5px;padding:7px;background:#fff;color:var(--ink)}
+.action{border:0;border-radius:5px;background:var(--blue);color:#fff;padding:8px 13px;font-size:13px;cursor:pointer}
+.action.secondary{background:#eaf0f5;color:#31485d;border:1px solid #d1dce5}
+.sim-output{background:#fff;border:1px solid var(--line);border-radius:7px;padding:12px;margin-top:12px;font:12px/1.7 "SFMono-Regular",Consolas,monospace;overflow-wrap:anywhere}
+.status{font-size:13px;font-weight:700;margin-top:10px}.good{color:var(--green)}.bad{color:var(--red)}
+.diagram-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.diagram-card{padding:14px;border:1px solid var(--line);border-radius:8px;background:#fff}.diagram-card strong{display:block;color:#315b7d;font-size:13px;margin-bottom:7px}
+.question{padding:17px 0;border-top:1px solid var(--line)}.question:first-child{border-top:0}
+.question p{font-weight:650;margin-bottom:10px}.options{display:grid;gap:7px}
+.options label{display:flex;gap:9px;align-items:flex-start;font-size:13px;cursor:pointer}
+.feedback{display:none;margin-top:9px;padding:9px 11px;border-radius:5px;font-size:12px}
+.feedback.show{display:block}.feedback.correct{background:#edf7f0;color:#245f40}.feedback.wrong{background:#fbefef;color:#923d3d}
+.scoreline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0;padding:12px;background:#f1f5f8;border-radius:6px;font-size:13px}
+.chapter-end{margin:45px 0 0;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:#8995a2}
+footer{max-width:var(--reading);margin:70px auto 0;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:#82909e}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{position:relative;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:15px 20px}.side-title{margin:5px 0 12px}.toc{display:flex;overflow-x:auto;gap:5px;padding-bottom:4px}.toc li{flex:0 0 auto}.toc a{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;padding:7px 9px}.toc a.active{border-bottom-color:var(--blue)}.nav-label,.side-foot{display:none}main{padding-top:32px}}
+@media(max-width:560px){body{font-size:15px}.sidebar{padding:12px 14px}.side-title{font-size:15px}main{padding:28px 17px 65px}h2{font-size:24px;margin-top:52px}h3{font-size:18px}.lede{font-size:17px}figure{padding:8px 5px}pre{font-size:11px;padding:12px}.interactive{padding:14px}.controls{gap:10px}.diagram-grid{grid-template-columns:1fr}}
+@media print{@page{size:A4;margin:18mm 17mm}body{font-size:10pt;line-height:1.55;color:#111}.progress,.sidebar,.copy,.controls,.interactive .action{display:none!important}.layout{display:block}main{padding:0}.content,footer{max-width:none;margin:0}h1{font-size:27pt}h2{font-size:18pt;break-before:page;margin-top:0;padding-top:0;border:0}h3{font-size:13pt;break-after:avoid}figure,.codebox,.callout,table{break-inside:avoid}pre{font-size:8pt;white-space:pre-wrap;overflow:visible}a{color:inherit;text-decoration:none}.interactive{break-inside:avoid;background:white}}
+</style>
+</head>
+<body>
+<div class="progress"><span id="progressBar"></span></div>
+<div class="layout">
+<aside class="sidebar" aria-label="Mục lục">
+<div class="brand">GO CHUYÊN SÂU · 02</div>
+<div class="side-title">Map, Interface,<br>Any và Typed Nil</div>
+<div class="nav-label">Nội dung bài học</div>
+<nav><ol class="toc" id="toc">
+<li><a href="#intro">Giới thiệu</a></li><li><a href="#problem">Bài toán</a></li>
+<li><a href="#map-basics">01 · Map cơ bản</a></li><li><a href="#map-keys">02 · Key và so sánh</a></li>
+<li><a href="#map-values">03 · Value và mutation</a></li><li><a href="#map-internals">04 · Map runtime</a></li>
+<li><a href="#map-node">05 · Go map vs JS Map/Object</a></li><li><a href="#interfaces">06 · Interface</a></li>
+<li><a href="#interface-value">07 · Interface value</a></li><li><a href="#any-assertion">08 · any và assertion</a></li>
+<li><a href="#typed-nil">09 · Typed nil</a></li><li><a href="#go-vs-node">10 · Tổng hợp so sánh</a></li>
+<li><a href="#labs">11 · Thí nghiệm</a></li><li><a href="#mistakes">12 · Lỗi thường gặp</a></li>
+<li><a href="#exercises">13 · Bài tập</a></li><li><a href="#quiz">14 · Kiểm tra kiến thức</a></li>
+<li><a href="#references">Tài liệu đọc thêm</a></li>
+</ol></nav>
+<div class="side-foot">Tài liệu học tập · Tiếng Việt<br>Go 1.26 · Trung cấp trở lên</div>
+</aside>
+<main><article class="content">
+<section id="intro">
+<div class="kicker">Technical textbook · Lesson 02 · Phase 1</div>
+<h1>Map, Interface, Empty Interface và Typed Nil</h1>
+<p class="lede">Hiểu cách Go tra cứu dữ liệu theo key, định nghĩa hành vi bằng interface, lưu concrete value bên trong interface và lý do một interface chứa pointer nil vẫn có thể khác nil.</p>
+<div class="rule"></div><div class="meta"><span>17 mục lục</span><span>Go + Node.js đối chiếu</span><span>Code độc lập</span><span>Simulator + Quiz</span></div>
+<p>Bài 01 đã chỉ ra rằng Go luôn copy value, nhưng value được copy có thể tiếp tục tham chiếu dữ liệu dùng chung. Bài 02 mở rộng tư duy đó sang hai abstraction rất quan trọng trong backend: <strong>map</strong> để tổ chức dữ liệu theo key, và <strong>interface</strong> để làm việc với nhiều concrete type thông qua cùng một hành vi.</p>
+<div class="callout"><strong>Mục tiêu sau bài học</strong><br>Bạn có thể chọn key hợp lệ, dự đoán hành vi nil map, giải thích vì sao map không có thứ tự ổn định, hiểu interface qua dynamic type/value, dùng <code>any</code> và type assertion an toàn, đồng thời tránh lỗi typed nil với <code>error</code>.</div>
+<h3>Thứ tự học đề xuất</h3><ol><li>Nắm semantics của map trước, chưa cần học thuộc cấu trúc runtime.</li><li>Hiểu interface như hợp đồng hành vi và interface value.</li><li>Tự chạy ví dụ typed nil.</li><li>Đối chiếu với JavaScript <code>Map</code>, <code>Object</code> và dynamic object model.</li></ol>
+</section>
+
+<section id="problem">
+<h2>Bài toán cần giải quyết</h2>
+<h3>Map: tìm dữ liệu theo khóa</h3>
+<p>Backend thường cần tra cứu theo user ID, session token, product code, feature flag hoặc cache key. Nếu chỉ dùng slice, tìm một phần tử theo key thường phải quét tuần tự. Map cung cấp abstraction key–value để việc tra cứu không phụ thuộc vị trí phần tử.</p>
+<h3>Interface: thay implementation mà không đổi caller</h3>
+<p>Một service có thể đọc từ PostgreSQL, Redis hoặc fake repository trong test. Caller chỉ cần biết tập hành vi dependency phải cung cấp; caller không nhất thiết biết concrete type.</p>
+<h3>Typed nil: trạng thái “không có object” bị che bởi interface</h3>
+<p>Go có nil cho pointer, map, slice, channel, function và interface. Nhưng khi typed nil được đặt vào interface, interface vẫn mang dynamic type. Vì vậy <code>err == nil</code> có thể cho kết quả bất ngờ.</p>
+<div class="callout warning"><strong>Câu hỏi định hướng:</strong> Một biến có thể chứa nil nhưng bản thân biến đó vẫn khác nil không? Có. Typed nil là ví dụ điển hình.</div>
+</section>
+
+<section id="map-basics">
+<h2>01 · Map cơ bản: khai báo, đọc, ghi và xóa</h2>
+<h3>Map là một tập key–value</h3>
+<p>Kiểu map có dạng <code>map[K]V</code>: mỗi key kiểu K ánh xạ tới value kiểu V. Trong Go specification, map là một nhóm phần tử không có thứ tự được đảm bảo. Giá trị zero của map là <code>nil</code>.</p>
+<div class="codebox"><div class="codehead"><span>map-basics.go · go run map-basics.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    scores := make(map[string]int)
+    scores["alice"] = 90
+    scores["bob"] = 85
+    scores["alice"] = 95
+
+    score, ok := scores["alice"]
+    fmt.Println(score, ok)
+
+    missing, ok := scores["carol"]
+    fmt.Println(missing, ok)
+
+    delete(scores, "bob")
+    fmt.Println("length:", len(scores))
+}</code></pre><div class="output">Kết quả mong đợi
+95 true
+0 false
+length: 1</div></div>
+<p><code>m[key]</code> khi dùng một giá trị trả về sẽ cho zero value nếu key không tồn tại. Dùng dạng hai kết quả <code>value, ok := m[key]</code> để phân biệt “không có key” với “có key nhưng value bằng zero”.</p>
+<h3>Nil map và empty map khác nhau ở khả năng ghi</h3>
+<table><thead><tr><th>Thao tác</th><th>Nil map</th><th>Map đã khởi tạo nhưng rỗng</th></tr></thead><tbody>
+<tr><td><code>len(m)</code></td><td>0</td><td>0</td></tr><tr><td>Đọc <code>m[k]</code></td><td>Trả zero value</td><td>Trả zero value</td></tr><tr><td><code>delete(m,k)</code></td><td>An toàn, không làm gì</td><td>An toàn, không làm gì nếu key không có</td></tr><tr><td>Ghi <code>m[k] = v</code></td><td>panic</td><td>Hợp lệ</td></tr>
+</tbody></table>
+<div class="codebox"><div class="codehead"><span>nil-map.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    var nilMap map[string]int
+    fmt.Println(len(nilMap))
+    fmt.Println(nilMap["x"])
+    delete(nilMap, "x")
+
+    safeMap := map[string]int{}
+    safeMap["x"] = 1
+    fmt.Println(safeMap)
+}</code></pre><div class="output">Kết quả mong đợi
+0
+0
+map[x:1]</div></div>
+<p>Nếu map sẽ được ghi, hãy khởi tạo bằng <code>make</code> hoặc map literal. Đọc nil map được không có nghĩa là ghi nil map được.</p>
+<h3>Map literal và capacity hint</h3>
+<div class="codebox"><div class="codehead"><span>map-literal.go</span><button class="copy">Sao chép mã</button></div><pre><code>users := map[int]string{
+    101: "An",
+    102: "Bình",
+}
+cache := make(map[string][]byte, 500)</code></pre></div>
+<p>Tham số thứ hai của <code>make</code> là gợi ý số phần tử ban đầu, không phải giới hạn cứng hay lời hứa về dung lượng vật lý chính xác.</p>
+</section>
+
+<section id="map-keys">
+<h2>02 · Key và quy tắc so sánh</h2>
+<h3>Key phải comparable</h3>
+<p>Go dùng toán tử <code>==</code>/<code>!=</code> để so sánh key. Kiểu key phải hỗ trợ so sánh. Số, string, pointer, channel, array và struct có thể dùng làm key nếu mọi phần tử/field của chúng đều comparable. Slice, map và function không thể dùng trực tiếp làm key.</p>
+<div class="codebox"><div class="codehead"><span>map-key-struct.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Point struct { X, Y int }
+
+func main() {
+    distances := map[Point]int{
+        {X: 3, Y: 4}: 5,
+        {X: 5, Y: 12}: 13,
+    }
+    fmt.Println(distances[Point{X: 3, Y: 4}])
+}</code></pre><div class="output">Kết quả mong đợi
+5</div></div>
+<p><code>Point</code> là struct gồm hai field int nên comparable. So sánh key struct là so sánh các field theo quy tắc của kiểu, không phải identity của object.</p>
+<h3>Interface làm key: dynamic value cũng phải comparable</h3>
+<p>Kiểu interface có thể làm key, nhưng nếu dynamic value bên trong là slice, map hoặc function thì phép hash/equality thực tế có thể panic. Vì vậy <code>map[any]V</code> không có nghĩa là mọi value đều an toàn làm key.</p>
+<div class="codebox"><div class="codehead"><span>interface-map-key.go · cố ý gây panic</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+func main() {
+    values := make(map[any]string)
+    values["name"] = "Go"
+    values[42] = "answer"
+    values[[]int{1, 2}] = "bad" // panic
+}</code></pre><div class="output">Hai key đầu hợp lệ; khi dùng []int làm dynamic key, chương trình panic vì slice không comparable.</div></div>
+<div class="callout"><strong>Quy tắc nhớ nhanh:</strong> Với <code>map[any]V</code>, phải kiểm tra concrete type của key. Interface chứa được một type không có nghĩa type đó hợp lệ làm map key.</div>
+<h3>Float NaN là trường hợp đặc biệt</h3>
+<p>Float là comparable nhưng <code>NaN == NaN</code> trả về false. Vì vậy một NaN không thể được tìm lại bằng equality thông thường. Nếu dùng float làm key, hãy cân nhắc chuẩn hóa giá trị đặc biệt hoặc dùng representation khác.</p>
+</section>
+
+<section id="map-values">
+<h2>03 · Value trong map, địa chỉ phần tử và mutation</h2>
+<h3>Gán map value vẫn chia sẻ map data</h3>
+<p>Khi gán <code>m2 := m1</code>, map value được copy nhưng hai biến tiếp tục truy cập cùng map data. Chi tiết header/runtime cụ thể không phải API mà ứng dụng nên phụ thuộc.</p>
+<div class="codebox"><div class="codehead"><span>map-alias.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func main() {
+    first := map[string]int{"views": 10}
+    second := first
+    second["views"] = 99
+    second["likes"] = 5
+    fmt.Println(first)
+    fmt.Println(second)
+}</code></pre><div class="output">Cả hai map đều có thể quan sát map data đã thay đổi; thứ tự in key không được đảm bảo.</div></div>
+<h3>Không thể sửa trực tiếp field của struct value trong map</h3>
+<p>Map index expression không phải địa chỉ ổn định để sửa field trực tiếp. Ví dụ <code>accounts[id].Balance += 10</code> không hợp lệ nếu value là struct.</p>
+<div class="codebox"><div class="codehead"><span>map-struct-update.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Account struct { Balance int }
+
+func main() {
+    accounts := map[string]Account{
+        "A-01": {Balance: 100},
+    }
+    account := accounts["A-01"]
+    account.Balance += 25
+    accounts["A-01"] = account
+    fmt.Println(accounts["A-01"].Balance)
+}</code></pre><div class="output">Kết quả mong đợi
+125</div></div>
+<p>Nếu map lưu pointer, có thể mutate object qua pointer: <code>map[string]*Account</code>. Đổi lại, bạn phải quản lý nil pointer, shared mutation và concurrency rõ ràng hơn.</p>
+<h3>Set với map và struct rỗng</h3>
+<div class="codebox"><div class="codehead"><span>set.go</span><button class="copy">Sao chép mã</button></div><pre><code>seen := make(map[string]struct{})
+seen["user-1"] = struct{}{}
+_, exists := seen["user-1"]</code></pre></div>
+<p><code>struct{}</code> có kích thước bằng 0 theo ngôn ngữ, phù hợp để biểu diễn set khi chỉ cần biết key có tồn tại hay không. Map vẫn cần metadata và storage cho key.</p>
+</section>
+
+<section id="map-internals">
+<h2>04 · Map bên trong Go runtime</h2>
+<h3>Semantics và implementation là hai tầng khác nhau</h3>
+<p>Go specification quy định hành vi quan sát được: key phải comparable, map không có iteration order được đảm bảo, nil map có semantics riêng. Cấu trúc bảng hash, cách xử lý collision và tăng trưởng là implementation detail và có thể đổi giữa các release.</p>
+<figure><svg viewBox="0 0 760 280" role="img" aria-label="Sơ đồ khái niệm Go map dựa trên Swiss Table">
+<defs><marker id="ma" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#28649b"/></marker></defs>
+<rect x="15" y="95" width="125" height="80" rx="8" fill="#eef4f8" stroke="#a9bdce"/><text x="77" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#23435e">Map value</text><text x="77" y="146" text-anchor="middle" font-size="11" fill="#506477">seed + directory</text>
+<path d="M140 135 H205" stroke="#28649b" stroke-width="2" marker-end="url(#ma)"/>
+<rect x="210" y="80" width="150" height="110" rx="8" fill="#f2f7f5" stroke="#a9cbb8"/><text x="285" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#245b43">Directory</text><text x="285" y="134" text-anchor="middle" font-size="11" fill="#48685a">hash → table</text><text x="285" y="155" text-anchor="middle" font-size="11" fill="#48685a">table references</text>
+<path d="M360 135 H415" stroke="#28649b" stroke-width="2" marker-end="url(#ma)"/>
+<rect x="420" y="32" width="325" height="210" rx="8" fill="#f7f8fa" stroke="#b9c5d0"/><text x="582" y="57" text-anchor="middle" font-size="14" font-weight="700" fill="#23435e">Swiss Table</text>
+<rect x="440" y="76" width="285" height="43" rx="5" fill="#e8f0f6" stroke="#a8bdce"/><text x="582" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#315977">Control word</text><text x="582" y="109" text-anchor="middle" font-size="10" fill="#526b80">empty / deleted / used + hash tag H2</text>
+<g transform="translate(440 135)"><rect x="0" y="0" width="35" height="45" fill="#e1f0e7" stroke="#9ebfa9"/><rect x="35" y="0" width="35" height="45" fill="#e1f0e7" stroke="#9ebfa9"/><rect x="70" y="0" width="35" height="45" fill="#fff3de" stroke="#d3b777"/><rect x="105" y="0" width="35" height="45" fill="#e1f0e7" stroke="#9ebfa9"/><rect x="140" y="0" width="35" height="45" fill="#f1f3f5" stroke="#c5ced6"/><rect x="175" y="0" width="35" height="45" fill="#e1f0e7" stroke="#9ebfa9"/><rect x="210" y="0" width="35" height="45" fill="#f1f3f5" stroke="#c5ced6"/><rect x="245" y="0" width="40" height="45" fill="#e1f0e7" stroke="#9ebfa9"/><g font-size="9" fill="#30465b" text-anchor="middle"><text x="17" y="26">K/V</text><text x="52" y="26">K/V</text><text x="87" y="26">K/V</text><text x="122" y="26">K/V</text><text x="157" y="26">·</text><text x="192" y="26">K/V</text><text x="227" y="26">·</text><text x="265" y="26">K/V</text></g></g>
+<text x="582" y="202" text-anchor="middle" font-size="10" fill="#66798b">Một group có 8 slots</text>
+<text x="380" y="266" text-anchor="middle" font-size="11" fill="#647386">Sơ đồ rút gọn theo source runtime Go hiện tại; không phải ABI ổn định.</text>
+</svg><figcaption>Hình 1. Hash chọn vùng tra cứu; metadata lọc slot ứng viên; sau đó runtime so sánh key đầy đủ.</figcaption></figure>
+<h3>Swiss Table trong runtime hiện tại</h3>
+<p>Trong source runtime Go 1.26 hiện tại, map được xây dựng dựa trên thiết kế Swiss Table, có điều chỉnh cho semantics của Go. Một table có các group; mỗi group có 8 slot và một control word. Control byte biểu diễn slot trống/đã xóa/đang dùng và một phần hash (H2). Phần hash này giúp lọc slot ứng viên trước khi so sánh key đầy đủ.</p>
+<p>Ở mức trên, map có directory trỏ tới một hoặc nhiều table. Hash được dùng để chọn table, sau đó lookup dò group theo probe sequence nếu cần. Đây là mô tả implementation của runtime hiện tại, không phải cam kết rằng mọi Go version đều có cùng cấu trúc.</p>
+<div class="callout warning"><strong>Đừng phụ thuộc runtime layout.</strong><br>Không dùng <code>unsafe</code> để giả định map có header/cấu trúc nội bộ cố định. Khi cần chi tiết release cụ thể, đọc source đúng Go toolchain.</div>
+<h3>Iteration order không được đảm bảo</h3>
+<p>Không dựa vào thứ tự <code>for range map</code>. Nếu cần output ổn định, lấy keys ra slice rồi sort trước khi xử lý hoặc serialize.</p>
+<div class="codebox"><div class="codehead"><span>sorted-map-keys.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import (
+    "fmt"
+    "sort"
+)
+
+func main() {
+    scores := map[string]int{"zoe": 8, "an": 9, "minh": 7}
+    keys := make([]string, 0, len(scores))
+    for key := range scores {
+        keys = append(keys, key)
+    }
+    sort.Strings(keys)
+    for _, key := range keys {
+        fmt.Println(key, scores[key])
+    }
+}</code></pre><div class="output">Kết quả ổn định
+an 9
+minh 7
+zoe 8</div></div>
+<h3>Map không tự an toàn khi concurrent write</h3>
+<p>Map built-in không phải cấu trúc đồng bộ hóa. Nếu nhiều goroutine truy cập và có ghi, hãy dùng <code>sync.Mutex</code>/<code>sync.RWMutex</code> hoặc ownership/message passing. <code>sync.Map</code> dành cho một số pattern cụ thể, không phải thay thế mặc định cho mọi map.</p>
+</section>
+
+<section id="map-node">
+<h2>05 · Go map vs JavaScript Map và Object</h2>
+<table><thead><tr><th>Khía cạnh</th><th>Go map[K]V</th><th>JavaScript Map</th><th>JavaScript Object</th></tr></thead><tbody>
+<tr><td>Loại key</td><td>Key phải comparable; key trong interface cũng phải có dynamic value comparable.</td><td>Primitive hoặc object đều dùng làm key.</td><td>Property key là string hoặc Symbol.</td></tr>
+<tr><td>So sánh key</td><td>Theo equality của kiểu Go; struct theo field, pointer theo địa chỉ.</td><td>SameValueZero; object key theo identity.</td><td>Quy tắc property key string/Symbol.</td></tr>
+<tr><td>Thứ tự</td><td>Không được đảm bảo.</td><td>Theo thứ tự insertion.</td><td>Quy tắc liệt kê property phức tạp hơn.</td></tr>
+<tr><td>Prototype</td><td>Không có prototype chain.</td><td>Không tra cứu key qua object prototype như Object.</td><td>Có prototype mặc định trừ khi tạo object không prototype.</td></tr>
+</tbody></table>
+<div class="codebox"><div class="codehead"><span>map.js · Node.js</span><button class="copy">Sao chép mã</button></div><pre><code>const m = new Map();
+const keyA = { id: 1 };
+const keyB = { id: 1 };
+
+m.set(keyA, "first");
+console.log(m.get(keyA)); // first
+console.log(m.get(keyB)); // undefined: object khác identity
+console.log(m.size);      // 1
+
+m.set("name", "Go");
+console.log([...m.keys()]); // insertion order</code></pre><div class="output">first
+undefined
+1
+[ object-key, 'name' ]</div></div>
+<p>Trong Go, struct key được so sánh theo giá trị các field. Trong JavaScript Map, hai object cùng nội dung vẫn là hai key khác nhau nếu là hai object khác identity. Pointer key của Go gần với identity; struct key gần với value equality.</p>
+<h3>JavaScript Object và V8</h3>
+<p>JavaScript <code>Object</code> không chỉ là hash map. Nó có prototype, property descriptors và quy tắc liệt kê property. Trong V8, object có thể dùng nhiều dạng property storage; HiddenClass (một khái niệm nội bộ của V8, không phải JavaScript Map) lưu thông tin shape để tối ưu property access. Đây là implementation detail của V8, không phải semantics JavaScript và cũng không phải cấu trúc Go map.</p>
+<div class="callout"><strong>Chọn trong Node.js:</strong> dùng <code>Map</code> khi key có thể là bất kỳ value nào hoặc cần insertion order rõ ràng. Dùng <code>Object</code> khi biểu diễn record có field tên cố định. Với input không tin cậy, lưu ý prototype pollution và cân nhắc <code>Object.create(null)</code> hoặc <code>Map</code>.</div>
+</section>
+
+<section id="interfaces">
+<h2>06 · Interface là gì?</h2>
+<h3>Interface mô tả hành vi, không mô tả dữ liệu cụ thể</h3>
+<p>Interface là tập method mà một type cần có để thỏa mãn hợp đồng. Trong Go, type triển khai interface một cách <strong>ngầm định</strong>: không cần khai báo <code>implements</code>. Chỉ cần method set của type đáp ứng các method được yêu cầu.</p>
+<div class="codebox"><div class="codehead"><span>interface-basic.go · go run interface-basic.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Speaker interface {
+    Speak() string
+}
+
+type Dog struct{ Name string }
+func (d Dog) Speak() string { return "Gâu! Tôi là " + d.Name }
+
+type Robot struct{ Model string }
+func (r Robot) Speak() string { return "Unit " + r.Model + " reporting" }
+
+func announce(s Speaker) { fmt.Println(s.Speak()) }
+
+func main() {
+    announce(Dog{Name: "Milo"})
+    announce(Robot{Model: "R2"})
+}</code></pre><div class="output">Gâu! Tôi là Milo
+Unit R2 reporting</div></div>
+<p>Hàm <code>announce</code> không cần biết đối số là Dog hay Robot. Caller chỉ phụ thuộc hành vi <code>Speak() string</code>, thay vì concrete implementation.</p>
+<h3>Interface nhỏ thường dễ tái sử dụng</h3>
+<p>Không cần tạo interface khổng lồ gom mọi method của service. Thường nên định nghĩa interface tại nơi consumer cần nó, với số method tối thiểu. Package cung cấp concrete type không nhất thiết biết mọi interface mà consumer sẽ tạo.</p>
+<h3>Kiểm tra interface satisfaction tại compile time</h3>
+<div class="codebox"><div class="codehead"><span>compile-check.go</span><button class="copy">Sao chép mã</button></div><pre><code>type Speaker interface { Speak() string }
+type Dog struct{}
+func (Dog) Speak() string { return "woof" }
+
+var _ Speaker = Dog{} // compiler kiểm tra Dog có triển khai Speaker</code></pre></div>
+<p>Dòng <code>var _ Speaker = Dog{}</code> không tạo đăng ký runtime. Nó yêu cầu compiler xác nhận Dog thỏa mãn Speaker; thiếu method hoặc signature sai sẽ không compile.</p>
+</section>
+
+<section id="interface-value">
+<h2>07 · Interface value: Dynamic Type và Dynamic Value</h2>
+<h3>Hai thành phần khái niệm</h3>
+<p>Để suy luận, hãy hình dung interface value gồm <strong>dynamic type</strong> (concrete type đang được chứa) và <strong>dynamic value</strong> (value thuộc concrete type). Đây là mô hình khái niệm theo Go FAQ, không phải cam kết về layout bộ nhớ ABI của runtime.</p>
+<figure><svg viewBox="0 0 760 220" role="img" aria-label="Interface value gồm dynamic type và dynamic value">
+<rect x="18" y="48" width="205" height="122" rx="9" fill="#eef4f8" stroke="#a9bdce"/><text x="120" y="77" text-anchor="middle" font-size="14" font-weight="700" fill="#23435e">Interface variable</text><rect x="40" y="94" width="160" height="55" rx="6" fill="#fff" stroke="#9fb4c4"/><text x="120" y="116" text-anchor="middle" font-size="12" fill="#41566a">type + value</text><text x="120" y="135" text-anchor="middle" font-size="10" fill="#718091">mô hình khái niệm</text>
+<path d="M223 108 H300" stroke="#28649b" stroke-width="2"/><path d="M292 102 L302 108 L292 114" stroke="#28649b" stroke-width="2" fill="none"/>
+<rect x="310" y="26" width="190" height="72" rx="7" fill="#f0f6fa" stroke="#9fb4c4"/><text x="405" y="53" text-anchor="middle" font-size="13" font-weight="700" fill="#315977">Dynamic type</text><text x="405" y="77" text-anchor="middle" font-size="13" fill="#30465b">*Dog</text>
+<rect x="310" y="119" width="190" height="72" rx="7" fill="#f1f7f3" stroke="#a9cbb8"/><text x="405" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#245b43">Dynamic value</text><text x="405" y="170" text-anchor="middle" font-size="13" fill="#30465b">địa chỉ / nil</text>
+<path d="M500 61 H566 M500 155 H566" stroke="#28649b" stroke-width="2"/>
+<rect x="576" y="78" width="165" height="64" rx="7" fill="#fff8ec" stroke="#d7b879"/><text x="658" y="103" text-anchor="middle" font-size="12" font-weight="700" fill="#8c641d">Concrete value</text><text x="658" y="123" text-anchor="middle" font-size="11" fill="#6d5732">Dog instance</text>
+<text x="380" y="211" text-anchor="middle" font-size="10" fill="#6b7b89">Sơ đồ semantics, không mô tả số word hay ABI runtime.</text>
+</svg><figcaption>Hình 2. Interface giữ thông tin về concrete type và concrete value đang được lưu.</figcaption></figure>
+<div class="codebox"><div class="codehead"><span>interface-dynamic.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Speaker interface { Speak() string }
+type Dog struct{ Name string }
+func (d Dog) Speak() string { return "woof: " + d.Name }
+
+func main() {
+    var s Speaker
+    fmt.Println(s == nil)
+
+    s = Dog{Name: "Milo"}
+    fmt.Println(s == nil)
+    fmt.Printf("%T\\n", s)
+    fmt.Println(s.Speak())
+}</code></pre><div class="output">true
+false
+main.Dog
+woof: Milo</div></div>
+<p>Interface nil thật sự có dynamic type và dynamic value chưa được đặt. Khi gán concrete value vào interface, dynamic type được xác định. Nếu concrete value là pointer nil, dynamic type vẫn là <code>*T</code>, còn dynamic value mới là nil.</p>
+</section>
+
+<section id="any-assertion">
+<h2>08 · Empty interface, any và type assertion</h2>
+<h3>any là alias của interface{}</h3>
+<p>Từ Go 1.18, <code>any</code> là alias dễ đọc hơn cho <code>interface{}</code>. Empty interface có thể chứa value của mọi non-interface type. Điều này không có nghĩa compiler sẽ tự biết bạn muốn gọi method nào; để khôi phục concrete type, cần type assertion hoặc type switch.</p>
+<div class="codebox"><div class="codehead"><span>any-assertion.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func describe(value any) {
+    text, ok := value.(string)
+    if ok {
+        fmt.Println("string:", text)
+        return
+    }
+
+    switch v := value.(type) {
+    case int:
+        fmt.Println("int:", v)
+    case bool:
+        fmt.Println("bool:", v)
+    case nil:
+        fmt.Println("nil interface")
+    default:
+        fmt.Printf("other type: %T\\n", v)
+    }
+}
+
+func main() {
+    describe("Go")
+    describe(42)
+    describe(true)
+    describe(nil)
+}</code></pre><div class="output">string: Go
+int: 42
+bool: true
+nil interface</div></div>
+<table><thead><tr><th>Cú pháp</th><th>Khi dùng</th><th>Hành vi</th></tr></thead><tbody>
+<tr><td><code>v := x.(T)</code></td><td>Chắc chắn dynamic type thỏa mãn T.</td><td>Panic nếu assertion thất bại.</td></tr>
+<tr><td><code>v, ok := x.(T)</code></td><td>Dữ liệu không chắc chắn.</td><td>Không panic; ok=false nếu thất bại.</td></tr>
+</tbody></table>
+<p>Trong code ứng dụng, ưu tiên comma-ok khi dữ liệu đến từ input không chắc chắn. Type switch phù hợp khi một hàm có nhiều nhánh xử lý theo concrete type.</p>
+<h3>Interface không phải Object trong JavaScript</h3>
+<p>Go interface là type-level contract dựa trên method set. JavaScript object có thể có property/method được tra cứu động qua object và prototype chain. Go kiểm tra interface satisfaction khi compile; JavaScript thường phát hiện thiếu method khi code thực hiện property access/call ở runtime.</p>
+</section>
+
+<section id="typed-nil">
+<h2>09 · Typed nil: vì sao interface khác nil?</h2>
+<h3>Ví dụ kinh điển với error</h3>
+<p>Nếu pointer nil được return trực tiếp từ hàm có return type <code>error</code>, interface nhận được vẫn có dynamic type <code>*AppError</code>. Vì dynamic type đã có, interface đó không phải nil.</p>
+<div class="codebox"><div class="codehead"><span>typed-nil.go · lỗi cố ý và cách sửa</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type AppError struct{ Message string }
+func (e *AppError) Error() string {
+    if e == nil { return "AppError<nil>" }
+    return e.Message
+}
+
+func broken() error {
+    var appErr *AppError
+    return appErr
+}
+
+func fixed() error {
+    var appErr *AppError
+    if appErr == nil { return nil }
+    return appErr
+}
+
+func main() {
+    bad := broken()
+    good := fixed()
+    fmt.Println("broken == nil:", bad == nil)
+    fmt.Println("fixed == nil:", good == nil)
+    fmt.Printf("broken dynamic type: %T\\n", bad)
+}</code></pre><div class="output">broken == nil: false
+fixed == nil: true
+broken dynamic type: *main.AppError</div></div>
+<figure><svg viewBox="0 0 760 220" role="img" aria-label="So sánh nil interface và typed nil">
+<rect x="18" y="24" width="345" height="170" rx="9" fill="#f1f7f3" stroke="#a9cbb8"/><text x="190" y="51" text-anchor="middle" font-size="14" font-weight="700" fill="#245b43">Interface nil thật sự</text><rect x="52" y="75" width="277" height="66" rx="7" fill="#fff" stroke="#a9cbb8"/><text x="190" y="102" text-anchor="middle" font-size="13" fill="#315b47">dynamic type = nil</text><text x="190" y="124" text-anchor="middle" font-size="13" fill="#315b47">dynamic value = nil</text><text x="190" y="172" text-anchor="middle" font-size="13" font-weight="700" fill="#26734d">interface == nil → true</text>
+<rect x="397" y="24" width="345" height="170" rx="9" fill="#fff7ed" stroke="#d8b67e"/><text x="570" y="51" text-anchor="middle" font-size="14" font-weight="700" fill="#8c641d">Interface chứa typed nil</text><rect x="431" y="75" width="277" height="66" rx="7" fill="#fff" stroke="#d8b67e"/><text x="570" y="102" text-anchor="middle" font-size="13" fill="#805c20">dynamic type = *AppError</text><text x="570" y="124" text-anchor="middle" font-size="13" fill="#805c20">dynamic value = nil</text><text x="570" y="172" text-anchor="middle" font-size="13" font-weight="700" fill="#a05f18">interface == nil → false</text>
+</svg><figcaption>Hình 3. Dynamic value nil không xóa dynamic type đã được lưu trong interface.</figcaption></figure>
+<h3>Cách tránh typed nil trong API</h3>
+<ul><li>Nếu không có lỗi, return literal <code>nil</code> của interface result.</li><li>Chỉ tạo concrete error pointer khi thực sự có lỗi.</li><li>Review các nhánh <code>return ptr</code> khi function signature trả về interface như <code>error</code>.</li></ul>
+<h3>Interface equality cũng có một bẫy khác</h3>
+<p>Nếu dynamic type là slice, map hoặc function (các kiểu không comparable), phép so sánh interface có thể panic. Đừng giả định mọi giá trị <code>any</code> đều so sánh được.</p>
+<div class="codebox"><div class="codehead"><span>interface-compare-panic.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+func main() {
+    var value any = []int{1, 2}
+    _ = value == value // panic: []int không comparable
+}</code></pre></div>
+</section>
+
+<section id="go-vs-node">
+<h2>10 · Tổng hợp Go vs Node.js</h2>
+<table><thead><tr><th>Chủ đề</th><th>Go</th><th>Node.js / JavaScript</th><th>Điểm cần nhớ</th></tr></thead><tbody>
+<tr><td>Map</td><td><code>map[K]V</code>; K phải comparable; order không được đảm bảo.</td><td><code>Map</code> nhận mọi value làm key và giữ insertion order.</td><td>Key equality và ordering khác nhau.</td></tr>
+<tr><td>Object/record</td><td>Struct có field và type cố định; map là collection key-value.</td><td><code>Object</code> là object động có property và prototype.</td><td>Không coi Object là bản sao trực tiếp của Go map.</td></tr>
+<tr><td>Interface</td><td>Hợp đồng method; satisfaction ngầm định, compiler kiểm tra.</td><td>Object được gọi theo shape/property lúc runtime.</td><td>Go interface là abstraction ở cấp type.</td></tr>
+<tr><td>any</td><td>Empty interface có thể chứa mọi non-interface value.</td><td>JavaScript vốn dynamic; TypeScript unknown/any là khái niệm compile-time khác.</td><td>Không đồng nhất Go any với TypeScript any.</td></tr>
+<tr><td>Typed nil</td><td>Interface có type cụ thể và value nil vẫn khác nil interface.</td><td><code>null</code>/<code>undefined</code> không có cùng mô hình này.</td><td>Đây là bẫy riêng của interface semantics Go.</td></tr>
+<tr><td>Runtime</td><td>Map runtime hiện tại dựa trên Swiss Table; interface layout là implementation detail.</td><td>V8 có fast/dictionary properties và HiddenClass để tối ưu property access.</td><td>Hai runtime ở hai tầng thiết kế khác nhau.</td></tr>
+</tbody></table>
+<h3>Vì sao hai hệ thống chọn abstraction khác nhau?</h3>
+<p>Go đặt trọng tâm vào static typing, compile-time checking và API behavior rõ ràng. Interface cho phép decouple implementation mà không cần inheritance hay registration. Map giới hạn key vào các kiểu có thể so sánh.</p>
+<p>JavaScript ưu tiên object model linh hoạt. <code>Map</code> là collection chuyên biệt có insertion order và arbitrary key; <code>Object</code> giữ vai trò record/property container với prototype. V8 tối ưu các shape phổ biến nhưng không thay đổi semantics JavaScript mà chương trình quan sát được.</p>
+<h3>Go vs Node.js — Điều cần hiểu sau bài học</h3>
+<ol><li>Go map key phải comparable và không có iteration order đảm bảo; JavaScript Map nhận object key theo identity và giữ insertion order.</li><li>Go interface là hợp đồng method được thỏa mãn ngầm định; JavaScript object dispatch qua property lookup động.</li><li>Go interface value cần được hiểu qua dynamic type và dynamic value; đây là nền tảng để tránh typed nil.</li><li><code>any</code> không khiến mọi dynamic value tự động comparable.</li><li>Swiss Table của Go và HiddenClass của V8 là implementation detail ở hai tầng khác nhau, không tương đương nhau.</li></ol>
+<p><strong>Câu hỏi tư duy:</strong> Một hàm trả về <code>error</code> có thể trả pointer nil mà caller vẫn thấy <code>err != nil</code> không? Hãy giải thích bằng dynamic type và dynamic value.</p>
+</section>
+
+<section id="labs">
+<h2>11 · Thí nghiệm và mô phỏng</h2>
+<div class="interactive" id="mapKeyLab">
+<h3>Mô phỏng lựa chọn map key</h3>
+<p class="small">Chọn loại key để so sánh khả năng làm key của Go map và JavaScript Map. Đây là mô phỏng quy tắc ngôn ngữ, không phải benchmark.</p>
+<div class="controls"><label class="field">Loại key<select id="mapKeyType"><option value="string">string</option><option value="struct">struct gồm field comparable</option><option value="pointer">pointer</option><option value="slice">slice []int</option><option value="map">map[string]int</option><option value="interface-slice">any chứa []int</option></select></label><button class="action" id="mapKeyCheck">Kiểm tra</button><button class="action secondary" id="mapKeyReset">Reset</button></div>
+<div class="diagram-grid"><div class="diagram-card"><strong>Go map</strong><div id="goKeyResult" class="status">Chọn loại key rồi kiểm tra.</div><p id="goKeyDetail" class="small"></p></div><div class="diagram-card"><strong>JavaScript Map</strong><div id="jsKeyResult" class="status"></div><p id="jsKeyDetail" class="small"></p></div></div>
+</div>
+<div class="interactive" id="typedNilLab">
+<h3>Mô phỏng interface nil và typed nil</h3>
+<p class="small">Chọn trạng thái để xem dynamic type, dynamic value và kết quả so sánh interface với nil.</p>
+<div class="controls"><label class="field">Giá trị được gán vào interface<select id="nilScenario"><option value="nil">Gán nil trực tiếp</option><option value="typed">Gán pointer *AppError đang nil</option><option value="value">Gán một AppError hợp lệ</option></select></label><button class="action" id="nilCheck">Kiểm tra interface</button></div>
+<div class="diagram-grid"><div class="diagram-card"><strong>Dynamic type</strong><div id="nilType" class="status">Chưa kiểm tra</div></div><div class="diagram-card"><strong>Dynamic value</strong><div id="nilValue" class="status">Chưa kiểm tra</div></div></div>
+<div class="sim-output" id="nilResult" aria-live="polite">Chọn một trạng thái và bấm “Kiểm tra interface”.</div>
+</div>
+<h3>Thí nghiệm độc lập: Go struct key và JavaScript object key</h3>
+<div class="codebox"><div class="codehead"><span>go-struct-key.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Key struct{ ID int }
+
+func main() {
+    m := map[Key]string{{ID: 7}: "stored"}
+    fmt.Println(m[Key{ID: 7}])
+}</code></pre><div class="output">stored</div></div>
+<div class="codebox"><div class="codehead"><span>js-object-key.js · Node.js</span><button class="copy">Sao chép mã</button></div><pre><code>const m = new Map();
+const a = { id: 7 };
+const b = { id: 7 };
+m.set(a, "stored");
+console.log(m.get(a)); // stored
+console.log(m.get(b)); // undefined: object khác identity</code></pre><div class="output">stored
+undefined</div></div>
+</section>
+
+<section id="mistakes">
+<h2>12 · Lỗi thường gặp trong production</h2>
+<ol>
+<li><strong>Ghi vào nil map.</strong> Đọc được không có nghĩa là ghi được. Khởi tạo map trước khi ghi.</li>
+<li><strong>Dùng slice/map/function làm key.</strong> Nếu nằm trong any, panic có thể xảy ra khi dùng key.</li>
+<li><strong>Dựa vào thứ tự range map.</strong> Sort keys nếu output hoặc test cần deterministic order.</li>
+<li><strong>Sửa struct map element trực tiếp.</strong> Copy–modify–store hoặc cân nhắc map chứa pointer với ownership rõ ràng.</li>
+<li><strong>Concurrent write vào map thường.</strong> Dùng synchronization; không coi panic detection là cơ chế an toàn đồng thời.</li>
+<li><strong>Tạo interface quá rộng.</strong> Interface nhiều method làm consumer khó mock và tăng coupling.</li>
+<li><strong>Nhầm concrete type với interface type.</strong> Interface có static type là interface nhưng có thể mang nhiều dynamic type.</li>
+<li><strong>Return typed nil dưới dạng error.</strong> Khi không có lỗi, return literal nil.</li>
+<li><strong>So sánh any chứa slice/map/function.</strong> Dynamic type không comparable có thể khiến phép so sánh panic.</li>
+<li><strong>Đồng nhất Go interface với JavaScript object.</strong> Một bên là type contract; một bên là dynamic object/property model.</li>
+</ol>
+<div class="callout"><strong>Checklist khi review</strong><br>Map đã khởi tạo chưa? Key có comparable không? Có cần thứ tự ổn định không? Có concurrent writer không? Interface có đúng số method cần thiết không? Nhánh no-error có trả literal nil không?</div>
+</section>
+
+<section id="exercises">
+<h2>13 · Bài tập thực hành</h2>
+<h3>Phần A — Map</h3>
+<ol><li>Viết hàm đếm tần suất từ trong slice string và trả <code>map[string]int</code>.</li><li>Viết set từ slice int bằng <code>map[int]struct{}</code>.</li><li>Thử ghi vào nil map, giải thích panic và sửa bằng make.</li><li>Tạo map có struct key. Hai struct khác biến nhưng field giống nhau có lookup cùng entry không?</li><li>Viết hàm cập nhật balance của struct trong map bằng copy–modify–store.</li></ol>
+<h3>Phần B — Interface và typed nil</h3>
+<ol><li>Tạo interface <code>Notifier</code> có method <code>Notify(string) error</code>; triển khai bằng EmailNotifier và LogNotifier.</li><li>Viết hàm nhận <code>any</code>, dùng type switch cho string, int và bool.</li><li>Tái tạo typed nil với error rồi sửa để trả nil interface đúng cách.</li><li>Viết test chứng minh pointer nil và interface chứa pointer nil có kết quả so sánh nil khác nhau.</li><li>Giải thích vì sao interface chứa []int có thể panic khi so sánh với chính nó.</li></ol>
+<h3>Gợi ý lời giải: frequency map</h3>
+<div class="codebox"><div class="codehead"><span>word-count.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func countWords(words []string) map[string]int {
+    counts := make(map[string]int, len(words))
+    for _, word := range words { counts[word]++ }
+    return counts
+}
+
+func main() {
+    fmt.Println(countWords([]string{"go", "node", "go"}))
+}</code></pre><div class="output">Một kết quả hợp lệ: map[go:2 node:1] (thứ tự key có thể khác).</div></div>
+</section>
+
+<section id="quiz">
+<h2>14 · Kiểm tra kiến thức</h2>
+<p>Chọn một đáp án cho mỗi câu. Hệ thống phản hồi ngay và cập nhật điểm.</p>
+<div class="interactive" id="quizApp"><div class="scoreline"><strong>Kiểm tra kiến thức</strong><span id="score">0 / 10 câu đã trả lời</span></div><div id="questions"></div><div class="controls"><button class="action" id="resetQuiz">Làm lại bài kiểm tra</button></div></div>
+<h3>Đáp án giải thích ngắn</h3>
+<ol><li>Nil map đọc được và có length 0, nhưng ghi vào nil map panic.</li><li>Map key phải comparable; dynamic value của interface key cũng phải comparable.</li><li>Map iteration order không được đảm bảo.</li><li>Map index trả về value; không thể lấy địa chỉ ổn định của map element.</li><li>Map assignment copy map value nhưng hai biến truy cập cùng map data.</li><li>Go type thỏa mãn interface ngầm định nếu method set đáp ứng contract.</li><li>Interface value được suy luận qua dynamic type và dynamic value.</li><li>any là alias của interface{}.</li><li>Interface chứa typed nil pointer vẫn khác nil interface vì dynamic type đã được đặt.</li><li>JavaScript Map object key dùng identity; Go map yêu cầu key comparable.</li></ol>
+</section>
+
+<section id="references">
+<h2>Tài liệu đọc thêm</h2>
+<ul>
+<li><a href="https://go.dev/ref/spec#Map_types" target="_blank" rel="noreferrer">Go Specification — Map types</a>.</li>
+<li><a href="https://go.dev/ref/spec#Interface_types" target="_blank" rel="noreferrer">Go Specification — Interface types</a>.</li>
+<li><a href="https://go.dev/doc/faq#nil_error" target="_blank" rel="noreferrer">Go FAQ — Why is my nil error value not equal to nil?</a>.</li>
+<li><a href="https://go.dev/src/internal/runtime/maps/map.go" target="_blank" rel="noreferrer">Go runtime source — internal/runtime/maps</a> (implementation detail của runtime hiện tại).</li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map" target="_blank" rel="noreferrer">MDN — JavaScript Map</a>.</li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_collections" target="_blank" rel="noreferrer">MDN — Keyed collections</a>.</li>
+<li><a href="https://v8.dev/blog/fast-properties" target="_blank" rel="noreferrer">V8 — Fast properties</a>.</li>
+</ul>
+<div class="callout"><strong>Tóm tắt mô hình tư duy</strong><br>Map là collection key–value có semantics key equality rõ ràng; key phải comparable. Interface là hợp đồng hành vi và interface value có dynamic type/value. Typed nil xảy ra khi dynamic type đã có nhưng dynamic value là nil. Khi đối chiếu Node.js, tách JavaScript Map khỏi Object và không đồng nhất Go interface với object/prototype dispatch.</div>
+</section>
+<div class="chapter-end">Kết thúc Bài 02 · Go chuyên sâu</div>
+</article>
+<footer>Go chuyên sâu · Bài 02 · Nội dung language semantics dựa trên Go specification; chi tiết runtime được ghi rõ là implementation detail và có thể thay đổi theo phiên bản.</footer>
+</main>
+</div>
+<script>
+"use strict";
+(function(){
+ const $ = id => document.getElementById(id);
+ document.querySelectorAll(".copy").forEach(button=>{
+  button.addEventListener("click",async()=>{
+   const code=button.closest(".codebox").querySelector("pre").innerText;
+   const original=button.textContent;
+   try{await navigator.clipboard.writeText(code);button.textContent="Đã sao chép";}
+   catch(_){const area=document.createElement("textarea");area.value=code;document.body.appendChild(area);area.select();try{document.execCommand("copy");button.textContent="Đã sao chép";}catch(_){button.textContent="Chọn mã";}area.remove();}
+   setTimeout(()=>button.textContent=original,1200);
+  });
+ });
+ const keyCases={
+  string:{go:"Hợp lệ",gd:"string comparable, so sánh theo nội dung.",js:"Hợp lệ",jd:"JavaScript Map nhận string; cùng string là cùng key."},
+  struct:{go:"Hợp lệ nếu mọi field comparable",gd:"Struct so sánh theo giá trị các field.",js:"Hợp lệ, semantics khác",jd:"Object key so sánh identity; hai object literal khác nhau là hai key."},
+  pointer:{go:"Hợp lệ",gd:"Pointer comparable; so sánh theo địa chỉ.",js:"Hợp lệ",jd:"JavaScript Map nhận object key và so sánh identity."},
+  slice:{go:"Không hợp lệ",gd:"[]int không comparable nên không thể là map key type.",js:"Hợp lệ",jd:"Array là object key hợp lệ, so sánh identity chứ không so sánh element."},
+  map:{go:"Không hợp lệ",gd:"Map type không comparable.",js:"Hợp lệ",jd:"Một JavaScript Map object khác có thể làm key, so sánh identity."},
+  "interface-slice":{go:"Có thể panic lúc chạy",gd:"any là key type được phép, nhưng dynamic value []int không comparable nên hash/equality key panic.",js:"Hợp lệ",jd:"JavaScript Map nhận array object làm key và so sánh identity."}
+ };
+ function checkMapKey(){
+  const c=keyCases[$("mapKeyType").value];
+  $("goKeyResult").textContent=c.go;$("goKeyResult").className="status "+(c.go.startsWith("Hợp lệ")?"good":"bad");$("goKeyDetail").textContent=c.gd;
+  $("jsKeyResult").textContent=c.js;$("jsKeyResult").className="status good";$("jsKeyDetail").textContent=c.jd;
+ }
+ $("mapKeyCheck").addEventListener("click",checkMapKey);
+ $("mapKeyReset").addEventListener("click",()=>{$("mapKeyType").value="string";checkMapKey();});
+ checkMapKey();
+ function checkNil(){
+  const mode=$("nilScenario").value;let type,value,isNil,explanation;
+  if(mode==="nil"){type="nil (chưa có dynamic type)";value="nil";isNil=true;explanation="Interface chưa chứa concrete value. Dynamic type và dynamic value đều chưa được đặt, nên interface == nil là true.";}
+  else if(mode==="typed"){type="*AppError";value="nil pointer";isNil=false;explanation="Interface đã biết concrete type *AppError. Pointer value bên trong nil nhưng dynamic type vẫn tồn tại, nên interface == nil là false.";}
+  else{type="AppError";value="AppError{Message: ...}";isNil=false;explanation="Interface chứa một concrete value hợp lệ, vì vậy interface khác nil.";}
+  $("nilType").textContent=type;$("nilValue").textContent=value;$("nilType").className="status "+(mode==="nil"?"good":"");$("nilResult").textContent="interface == nil → "+isNil+"\n\n"+explanation;
+ }
+ $("nilCheck").addEventListener("click",checkNil);$("nilScenario").addEventListener("change",checkNil);checkNil();
+ const quiz=[
+  {q:"Giá trị zero của map là gì?",o:["Map rỗng đã khởi tạo","nil","Map có capacity 0 nhưng ghi được","Không xác định"],a:1,e:"Zero value của map là nil. Đọc được, len bằng 0 và delete an toàn; ghi vào nil map panic."},
+  {q:"Iteration order của Go map là gì?",o:["Theo key tăng dần","Theo insertion","Không được đảm bảo","Theo hash cố định"],a:2,e:"Specification không đảm bảo iteration order. Sort keys nếu cần thứ tự ổn định."},
+  {q:"Kiểu nào không thể dùng trực tiếp làm Go map key?",o:["string","struct{ID int}","*User","[]byte"],a:3,e:"Slice không comparable nên không thể là key type."},
+  {q:"Cập nhật field của struct value trong map thế nào?",o:["m[k].Field = x","Copy, sửa copy rồi gán lại m[k]","Lấy &m[k]","Dùng unsafe"],a:1,e:"Map index không phải địa chỉ ổn định; dùng copy–modify–store."},
+  {q:"Một type triển khai Go interface bằng cách nào?",o:["Phải viết implements","Đăng ký runtime","Method set đáp ứng interface","Phải embed interface"],a:2,e:"Interface satisfaction là implicit; compiler kiểm tra method set."},
+  {q:"any là gì?",o:["Kiểu dynamic riêng","Alias của interface{}","Tương đương JS Object","Generic type"],a:1,e:"any là alias của interface{}."},
+  {q:"Interface value được mô hình hóa bằng thành phần nào?",o:["Pointer và length","Hash và bucket","Dynamic type và dynamic value","Key và element"],a:2,e:"Đây là mô hình khái niệm trong Go FAQ, không phải cam kết ABI."},
+  {q:"var p *AppError=nil; var err error=p; err==nil là gì?",o:["true","false","Compile error","Phụ thuộc GC"],a:1,e:"err có dynamic type *AppError và dynamic value nil, do đó interface khác nil."},
+  {q:"So sánh interface chứa []int có thể gây gì?",o:["Luôn true","Panic do dynamic type không comparable","So sánh element","Luôn compile error"],a:1,e:"Interface value có dynamic type không comparable có thể panic khi ==."},
+  {q:"JavaScript Map so sánh object key ra sao?",o:["Deep equality","Identity","Chỉ string","JSON serialization"],a:1,e:"Object key được phân biệt theo identity; hai object có cùng property vẫn là hai key khác nhau."}
+ ];
+ const answers={},root=$("questions");
+ function showFeedback(i,wrap){const fb=wrap.querySelector(".feedback"),ok=answers[i]===quiz[i].a;fb.className="feedback show "+(ok?"correct":"wrong");fb.textContent=(ok?"Chính xác. ":"Chưa đúng. ")+quiz[i].e;}
+ function updateScore(){const count=Object.keys(answers).length,score=quiz.filter((q,i)=>answers[i]===q.a).length;$("score").textContent=score+" / "+quiz.length+" đúng · "+count+" / "+quiz.length+" đã trả lời";}
+ function renderQuiz(){root.innerHTML="";quiz.forEach((item,i)=>{const wrap=document.createElement("div");wrap.className="question";const q=document.createElement("p");q.textContent=(i+1)+". "+item.q;wrap.appendChild(q);const opts=document.createElement("div");opts.className="options";item.o.forEach((label,j)=>{const lab=document.createElement("label"),radio=document.createElement("input");radio.type="radio";radio.name="q"+i;radio.value=j;radio.checked=answers[i]===j;radio.addEventListener("change",()=>{answers[i]=j;showFeedback(i,wrap);updateScore();});lab.append(radio,document.createTextNode(label));opts.appendChild(lab);});wrap.appendChild(opts);const fb=document.createElement("div");fb.className="feedback";wrap.appendChild(fb);root.appendChild(wrap);if(answers[i]!==undefined)showFeedback(i,wrap);});updateScore();}
+ $("resetQuiz").addEventListener("click",()=>{Object.keys(answers).forEach(k=>delete answers[k]);renderQuiz();});renderQuiz();
+ const sections=[...document.querySelectorAll("main section[id]")],links=[...document.querySelectorAll(".toc a")];
+ function updateScroll(){const d=document.documentElement,max=d.scrollHeight-innerHeight;$("progressBar").style.width=(max>0?scrollY/max*100:0)+"%";let active=sections[0]?.id;sections.forEach(s=>{if(s.getBoundingClientRect().top<150)active=s.id;});links.forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+active));}
+ addEventListener("scroll",updateScroll,{passive:true});addEventListener("resize",updateScroll);updateScroll();
+})();
+</script>
+</body>
+</html>

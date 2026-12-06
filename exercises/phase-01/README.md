@@ -16,3 +16,17 @@ go run .
 ```
 
 Với thí nghiệm phân tích compiler, ghi lại phiên bản toolchain bằng `go version` và lệnh đã chạy.
+
+
+## Lesson 02 — Map, Interface, any và Typed Nil
+
+1. Viết hàm đếm tần suất từ với `map[string]int`; phân biệt key không tồn tại với value bằng zero bằng comma-ok.
+2. Tạo một set bằng `map[int]struct{}`; giải thích vì sao struct rỗng phù hợp.
+3. Viết map với struct key và chứng minh key được so sánh theo giá trị field.
+4. Cập nhật một struct value lưu trong map bằng copy–modify–store.
+5. Tạo interface `Notifier` nhỏ và hai concrete implementation.
+6. Viết type switch nhận `any` cho string, int và bool.
+7. Tái tạo typed nil cho `error`, viết bản sửa trả về interface nil đúng cách.
+8. Giải thích vì sao interface chứa slice có thể panic khi so sánh.
+
+Bài giảng: [Go-Lesson-02-Maps-Interfaces-Typed-Nil.html](../../docs/lessons/phase-01/Go-Lesson-02-Maps-Interfaces-Typed-Nil.html)

@@ -514,6 +514,7 @@ func main() {
 <h3>3. Stack trong Go: mỗi goroutine có stack riêng và stack có thể di chuyển</h3>
 <p>Mỗi goroutine có <strong>user stack riêng</strong>. Đây không phải một stack rất lớn cố định được cấp sẵn cho từng goroutine. Stack bắt đầu nhỏ và runtime có thể tăng hoặc giảm nó theo nhu cầu.</p>
 <p>Khi cần thêm stack space, runtime có thể cấp vùng mới lớn hơn, copy phần stack đang dùng sang đó, điều chỉnh các tham chiếu cần thiết rồi tiếp tục thực thi. Vì vậy, code Go thông thường không được giả định địa chỉ vật lý của một local variable luôn cố định. Compiler và runtime bảo toàn semantics khi stack di chuyển.</p>
+<p><strong>Đừng nhầm hai loại stack:</strong> user stack thuộc về goroutine (G), nơi code Go của goroutine chạy; mỗi OS thread (M) còn có system stack riêng để runtime thực hiện một số công việc nội bộ. Khi viết ứng dụng Go thông thường, bạn chủ yếu suy luận về user stack của goroutine. System stack là implementation detail, không phải vùng nhớ mà ứng dụng tự quản lý.</p>
 <figure><svg viewBox="0 0 760 190" role="img" aria-label="Goroutine stack được mở rộng bằng cách copy phần đang sử dụng"><defs><marker id="growArrowA" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#28649b"/></marker></defs><rect x="24" y="25" width="235" height="132" rx="8" fill="#eef4f8" stroke="#a9bdce"/><text x="141" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#23435e">Stack cũ · nhỏ</text><rect x="52" y="65" width="179" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><rect x="52" y="97" width="179" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><g font-size="10" fill="#38566f" text-anchor="middle"><text x="141" y="82">frame A</text><text x="141" y="114">frame B</text><text x="141" y="143" fill="#718091">sắp hết chỗ</text></g><path d="M278 91 H378" stroke="#28649b" stroke-width="2" marker-end="url(#growArrowA)"/><text x="328" y="78" text-anchor="middle" font-size="10" fill="#28649b">grow + copy</text><rect x="396" y="10" width="337" height="170" rx="8" fill="#f1f7f3" stroke="#a9cbb8"/><text x="564" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#245b43">Stack mới · lớn hơn</text><rect x="425" y="49" width="279" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><rect x="425" y="81" width="279" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><rect x="425" y="113" width="279" height="26" rx="4" fill="#fff3df" stroke="#d7b879"/><rect x="425" y="145" width="279" height="22" rx="4" fill="#fff" stroke="#cbd6df" stroke-dasharray="4 3"/><g font-size="10" text-anchor="middle" fill="#38566f"><text x="564" y="66">frame A · copied</text><text x="564" y="98">frame B · copied</text><text x="564" y="130" fill="#805d20">frame mới</text><text x="564" y="160" fill="#718091">vùng còn trống</text></g></svg><figcaption>Hình 8. Stack goroutine có thể tăng khi nhu cầu frame tăng; grow/copy là implementation detail của runtime.</figcaption></figure>
 <div class="callout warning"><strong>Edge case: stack không tăng vô hạn.</strong> Đệ quy không có điểm dừng, recursion quá sâu hoặc frame quá lớn vẫn có thể gây stack overflow. “Stack tự tăng” không có nghĩa có thể bỏ qua giới hạn tài nguyên.</div>
 
@@ -588,27 +589,73 @@ go build -gcflags="all=-m=2" .</code></pre></div>
 
 <h3>7. Use case trong backend Go</h3>
 <h4>Use case 1 — trả object cho caller</h4>
-<div class="codebox"><div class="codehead"><span>factory.go</span><button class="copy">Sao chép mã</button></div><pre><code>type Config struct {
+<div class="codebox"><div class="codehead"><span>factory.go · chạy độc lập</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type Config struct {
     Port int
 }
 
 func LoadConfig() *Config {
     config := Config{Port: 8080}
     return &amp;config
-}</code></pre></div>
+}
+
+func main() {
+    config := LoadConfig()
+    fmt.Println(config.Port)
+}</code></pre><div class="output">Kết quả mong đợi
+8080</div></div>
 <p>Code này hợp lệ. Bạn không cần C malloc hay biến config thành global. Compiler bảo đảm pointer hợp lệ. Quyết định API dùng <code>*Config</code> hay <code>Config</code> nên dựa trên ownership, mutability, identity và semantics — không chỉ nhằm tránh Heap.</p>
 <h4>Use case 2 — cache hoặc registry giữ object lâu dài</h4>
-<div class="codebox"><div class="codehead"><span>cache-lifetime.go</span><button class="copy">Sao chép mã</button></div><pre><code>type User struct {
+<div class="codebox"><div class="codehead"><span>cache-lifetime.go · ví dụ độc lập có khóa map</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import (
+    "fmt"
+    "sync"
+)
+
+type User struct {
     ID   int64
     Name string
 }
 
-var userCache = make(map[int64]*User)
+type Cache struct {
+    mu    sync.RWMutex
+    users map[int64]*User
+}
 
-func cacheUser(id int64, name string) {
-    user := &amp;User{ID: id, Name: name}
-    userCache[id] = user
-}</code></pre></div>
+func NewCache() *Cache {
+    return &amp;Cache{users: make(map[int64]*User)}
+}
+
+func (c *Cache) Put(user User) {
+    stored := user
+    c.mu.Lock()
+    c.users[user.ID] = &amp;stored
+    c.mu.Unlock()
+}
+
+func (c *Cache) Get(id int64) (User, bool) {
+    c.mu.RLock()
+    stored, ok := c.users[id]
+    if !ok {
+        c.mu.RUnlock()
+        return User{}, false
+    }
+    result := *stored
+    c.mu.RUnlock()
+    return result, true
+}
+
+func main() {
+    cache := NewCache()
+    cache.Put(User{ID: 7, Name: "An"})
+    user, ok := cache.Get(7)
+    fmt.Println(ok, user.ID, user.Name)
+}</code></pre><div class="output">Kết quả mong đợi
+true 7 An</div></div>
 <p>Map giữ pointer nên User còn reachable sau khi <code>cacheUser</code> return. Nhưng cache production cần TTL, eviction hoặc giới hạn dung lượng; GC không thể thu hồi object mà map vẫn giữ reference.</p>
 <h4>Use case 3 — closure hoặc goroutine tiếp tục sử dụng dữ liệu</h4>
 <div class="codebox"><div class="codehead"><span>closure-lifetime.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main

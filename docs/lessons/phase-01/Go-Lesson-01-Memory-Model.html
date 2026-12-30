@@ -497,26 +497,228 @@ func main() {
 <div class="callout warning"><strong>Production pitfall: subslice giữ array lớn.</strong><br/>Một slice nhỏ được cắt từ buffer lớn có thể giữ toàn bộ backing array reachable. Nếu chỉ cần giữ một phần nhỏ trong thời gian dài, clone phần cần giữ để backing array lớn có thể được GC thu hồi khi không còn reference khác.</div>
 </section>
 <section id="memory">
-<h2>05 · Bộ nhớ Stack và Heap</h2>
-<h3>Stack</h3>
-<p>Stack thường lưu stack frame của goroutine: tham số, local values và thông tin điều khiển lời gọi hàm. Go goroutine stack có thể tăng khi cần; không nên áp dụng máy móc mô hình stack cố định của một số ngôn ngữ khác.</p>
-<h3>Heap</h3>
-<p>Heap là vùng cấp phát động được runtime quản lý. Object có thể được đặt trên heap khi lifetime của nó vượt phạm vi stack frame, khi compiler không chứng minh được an toàn stack allocation, hoặc do các đặc điểm của object/call graph.</p>
-<figure>
-<svg aria-label="Stack và heap trong runtime Go" role="img" viewbox="0 0 720 225">
-<rect fill="#eef4f8" height="165" rx="8" stroke="#b9cbd9" width="285" x="25" y="25"></rect><text fill="#23435e" font-size="15" font-weight="700" text-anchor="middle" x="167" y="49">Goroutine stack</text>
-<rect fill="#fff" height="34" rx="4" stroke="#9eb4c5" width="225" x="55" y="65"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="167" y="87">frame: helper()</text>
-<rect fill="#fff" height="34" rx="4" stroke="#9eb4c5" width="225" x="55" y="108"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="167" y="130">frame: main()</text>
-<text fill="#637386" font-size="11" text-anchor="middle" x="167" y="169">local values / call state</text>
-<rect fill="#f1f7f3" height="165" rx="8" stroke="#a9cbb8" width="305" x="390" y="25"></rect><text fill="#245b43" font-size="15" font-weight="700" text-anchor="middle" x="542" y="49">Heap</text>
-<rect fill="#fff" height="70" rx="5" stroke="#8fb8a0" width="110" x="420" y="65"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="475" y="94">object A</text><text fill="#637386" font-size="10" text-anchor="middle" x="475" y="113">shared</text>
-<rect fill="#fff" height="70" rx="5" stroke="#8fb8a0" width="110" x="550" y="65"></rect><text fill="#263648" font-size="12" text-anchor="middle" x="605" y="94">object B</text><text fill="#637386" font-size="10" text-anchor="middle" x="605" y="113">reachable</text>
-<path d="M280 82 C330 82 340 100 420 100" fill="none" stroke="#28649b" stroke-width="2"></path><text fill="#28649b" font-size="10" text-anchor="middle" x="350" y="70">pointer</text>
-<text fill="#637386" font-size="11" text-anchor="middle" x="360" y="215">Sơ đồ khái niệm, không biểu diễn layout địa chỉ vật lý</text>
-</svg><figcaption>Hình 7. Pointer từ stack có thể trỏ tới heap; heap object tồn tại khi còn reachable.</figcaption>
-</figure>
-<p>Go dùng tracing Garbage Collector. GC xác định object còn reachable từ roots (stack, globals và runtime roots), sau đó thu hồi object không còn reachable. Object không bị thu hồi chỉ vì function tạo ra nó đã return.</p>
-<div class="callout"><strong>Không có quy tắc “pointer = heap”.</strong><br/>Pointer chỉ là value chứa địa chỉ. Compiler quyết định placement dựa trên escape analysis và các tối ưu khác. Một biến local có thể ở stack; một biến local được return qua pointer có thể được chuyển lên heap nếu cần.</div>
+<h2>05 · Stack và Heap: dữ liệu nằm ở đâu, sống bao lâu?</h2>
+<div class="callout"><strong>Hiểu đúng ngay từ đầu:</strong> Stack và Heap không phải hai kiểu biến mà lập trình viên tự chọn bằng cú pháp. Go không có từ khóa để ép một biến nằm ở Stack hoặc Heap. Bạn viết code theo semantics; compiler phân tích lifetime, cách dữ liệu được sử dụng và khả năng truy cập để chọn cách lưu trữ. Quyết định có thể thay đổi theo Go version, inlining và ngữ cảnh tối ưu.</div>
+
+<h3>1. Vì sao chương trình cần cả Stack lẫn Heap?</h3>
+<p>Mỗi lần gọi hàm, chương trình phải lưu trạng thái để hàm chạy đúng: tham số, biến cục bộ, thông tin điều khiển và nơi quay về sau khi gọi hàm khác. Phần lớn trạng thái đó chỉ cần tồn tại khi lần gọi hàm đang hoạt động.</p>
+<p>Nhưng có dữ liệu cần sống lâu hơn hàm đã tạo ra nó: hàm tạo object rồi trả pointer cho caller; request handler gửi dữ liệu sang goroutine khác; cache giữ object cho request sau. Nếu dữ liệu bị thu hồi ngay khi hàm kết thúc, pointer sẽ trỏ tới vùng nhớ không còn hợp lệ.</p>
+<ol><li><strong>Lifetime:</strong> dữ liệu cần tồn tại đến khi nào — chỉ trong một lần gọi hàm hay sau khi hàm return?</li><li><strong>Reachability:</strong> phần nào của chương trình còn có thể truy cập dữ liệu? Có pointer, slice, map, closure, channel hoặc goroutine nào giữ reference không?</li></ol>
+
+<h3>2. Stack là gì?</h3>
+<p><strong>Stack (ngăn xếp)</strong> là vùng lưu trạng thái thực thi của một goroutine. Khi hàm được gọi, nó cần một <em>stack frame</em> (khung ngăn xếp) cho lần gọi đó. Hãy hình dung mỗi frame là một “bàn làm việc tạm”, chứa một phần tham số, biến cục bộ và thông tin điều khiển.</p>
+<ul><li>Frame của hàm được gọi được tạo trong quá trình thực thi; frame của caller vẫn cần được giữ để tiếp tục khi callee return.</li><li>Khi hàm return, frame tương ứng hết lifetime và vùng stack có thể được tái sử dụng.</li><li>Không phải mọi biến local đều nhất thiết có ô nhớ riêng: compiler có thể đặt value trong register, loại bỏ phép tính dư hoặc tối ưu value đi hoàn toàn.</li></ul>
+<p>Ví dụ: <code>main</code> gọi <code>calculateTax</code>, hàm này gọi <code>applyRate</code>. Khi <code>applyRate</code> return, chương trình quay lại tiếp tục chạy trong <code>calculateTax</code>.</p>
+<figure><svg viewBox="0 0 760 245" role="img" aria-label="Các stack frame được thêm khi gọi hàm và thu hồi khi hàm return"><defs><marker id="stackArrowA" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#28649b"/></marker></defs><rect x="22" y="18" width="214" height="200" rx="9" fill="#eef4f8" stroke="#b9cbd9"/><text x="129" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#23435e">Goroutine stack</text><rect x="48" y="145" width="162" height="54" rx="5" fill="#fff" stroke="#8da8bc"/><text x="129" y="167" text-anchor="middle" font-size="12" font-weight="700" fill="#30465b">main()</text><text x="129" y="186" text-anchor="middle" font-size="10" fill="#718091">frame của caller</text><rect x="48" y="88" width="162" height="48" rx="5" fill="#fff" stroke="#8da8bc"/><text x="129" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#30465b">calculateTax()</text><text x="129" y="125" text-anchor="middle" font-size="10" fill="#718091">frame đang hoạt động</text><rect x="48" y="32" width="162" height="44" rx="5" fill="#fff3df" stroke="#d7b879"/><text x="129" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="#805d20">applyRate()</text><text x="129" y="66" text-anchor="middle" font-size="10" fill="#8b7041">frame mới nhất</text><path d="M265 56 H350" stroke="#28649b" stroke-width="2" marker-end="url(#stackArrowA)"/><text x="307" y="45" text-anchor="middle" font-size="11" fill="#28649b">call</text><path d="M350 79 H265" stroke="#26734d" stroke-width="2" marker-end="url(#stackArrowA)"/><text x="307" y="96" text-anchor="middle" font-size="11" fill="#26734d">return</text><rect x="374" y="18" width="364" height="200" rx="9" fill="#f7f9fb" stroke="#cbd6df"/><text x="556" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#30465b">Vòng đời của frame</text><g font-size="12" fill="#30465b"><circle cx="407" cy="76" r="13" fill="#28649b"/><text x="407" y="80" text-anchor="middle" fill="white" font-size="11">1</text><text x="431" y="81">main() gọi calculateTax()</text><circle cx="407" cy="116" r="13" fill="#28649b"/><text x="407" y="120" text-anchor="middle" fill="white" font-size="11">2</text><text x="431" y="121">calculateTax() gọi applyRate()</text><circle cx="407" cy="156" r="13" fill="#26734d"/><text x="407" y="160" text-anchor="middle" fill="white" font-size="11">3</text><text x="431" y="161">applyRate() return → frame hết hạn</text><circle cx="407" cy="196" r="13" fill="#26734d"/><text x="407" y="200" text-anchor="middle" fill="white" font-size="11">4</text><text x="431" y="201">calculateTax() tiếp tục chạy</text></g><text x="380" y="239" text-anchor="middle" font-size="10" fill="#718091">Sơ đồ khái niệm, không phải bản đồ byte chính xác của stack frame.</text></svg><figcaption>Hình 7. Khi return, frame tương ứng hết lifetime; caller tiếp tục chạy.</figcaption></figure>
+
+<h3>3. Stack trong Go: mỗi goroutine có stack riêng và stack có thể di chuyển</h3>
+<p>Mỗi goroutine có <strong>user stack riêng</strong>. Đây không phải một stack rất lớn cố định được cấp sẵn cho từng goroutine. Stack bắt đầu nhỏ và runtime có thể tăng hoặc giảm nó theo nhu cầu.</p>
+<p>Khi cần thêm stack space, runtime có thể cấp vùng mới lớn hơn, copy phần stack đang dùng sang đó, điều chỉnh các tham chiếu cần thiết rồi tiếp tục thực thi. Vì vậy, code Go thông thường không được giả định địa chỉ vật lý của một local variable luôn cố định. Compiler và runtime bảo toàn semantics khi stack di chuyển.</p>
+<figure><svg viewBox="0 0 760 190" role="img" aria-label="Goroutine stack được mở rộng bằng cách copy phần đang sử dụng"><defs><marker id="growArrowA" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#28649b"/></marker></defs><rect x="24" y="25" width="235" height="132" rx="8" fill="#eef4f8" stroke="#a9bdce"/><text x="141" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#23435e">Stack cũ · nhỏ</text><rect x="52" y="65" width="179" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><rect x="52" y="97" width="179" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><g font-size="10" fill="#38566f" text-anchor="middle"><text x="141" y="82">frame A</text><text x="141" y="114">frame B</text><text x="141" y="143" fill="#718091">sắp hết chỗ</text></g><path d="M278 91 H378" stroke="#28649b" stroke-width="2" marker-end="url(#growArrowA)"/><text x="328" y="78" text-anchor="middle" font-size="10" fill="#28649b">grow + copy</text><rect x="396" y="10" width="337" height="170" rx="8" fill="#f1f7f3" stroke="#a9cbb8"/><text x="564" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#245b43">Stack mới · lớn hơn</text><rect x="425" y="49" width="279" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><rect x="425" y="81" width="279" height="26" rx="4" fill="#dce9f2" stroke="#9db4c6"/><rect x="425" y="113" width="279" height="26" rx="4" fill="#fff3df" stroke="#d7b879"/><rect x="425" y="145" width="279" height="22" rx="4" fill="#fff" stroke="#cbd6df" stroke-dasharray="4 3"/><g font-size="10" text-anchor="middle" fill="#38566f"><text x="564" y="66">frame A · copied</text><text x="564" y="98">frame B · copied</text><text x="564" y="130" fill="#805d20">frame mới</text><text x="564" y="160" fill="#718091">vùng còn trống</text></g></svg><figcaption>Hình 8. Stack goroutine có thể tăng khi nhu cầu frame tăng; grow/copy là implementation detail của runtime.</figcaption></figure>
+<div class="callout warning"><strong>Edge case: stack không tăng vô hạn.</strong> Đệ quy không có điểm dừng, recursion quá sâu hoặc frame quá lớn vẫn có thể gây stack overflow. “Stack tự tăng” không có nghĩa có thể bỏ qua giới hạn tài nguyên.</div>
+
+<h3>4. Heap là gì?</h3>
+<p><strong>Heap (vùng cấp phát động)</strong> là nơi runtime quản lý object cần tồn tại độc lập với một stack frame, hoặc allocation mà compiler không thể/không chọn đặt trên stack.</p>
+<p>Heap object tiếp tục tồn tại trong khi còn <em>reachable</em> (còn đường tham chiếu có thể truy cập). Go GC tìm object reachable từ roots như globals, goroutine stacks và runtime roots. Object không còn reachable có thể được thu hồi trong một chu kỳ GC sau đó; thời điểm thu hồi không phải cam kết tức thời.</p>
+<p><strong>Function return không đồng nghĩa heap object bị xóa.</strong> Nó chỉ kết thúc frame của hàm. Nếu caller, global, closure, channel hoặc goroutine khác còn giữ reference, object vẫn phải tồn tại.</p>
+<figure><svg viewBox="0 0 760 190" role="img" aria-label="Pointer trong stack trỏ tới heap object vẫn sống sau khi hàm return"><defs><marker id="heapArrowA" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#28649b"/></marker></defs><rect x="20" y="18" width="238" height="150" rx="8" fill="#eef4f8" stroke="#a9bdce"/><text x="139" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#23435e">Goroutine stack</text><rect x="47" y="59" width="184" height="45" rx="5" fill="#fff" stroke="#9eb4c5"/><text x="139" y="78" text-anchor="middle" font-size="11" fill="#30465b">caller frame</text><text x="139" y="93" text-anchor="middle" font-size="10" fill="#718091">userPtr</text><path d="M231 81 C294 81 310 96 397 96" fill="none" stroke="#28649b" stroke-width="2" marker-end="url(#heapArrowA)"/><text x="314" y="72" text-anchor="middle" font-size="10" fill="#28649b">pointer</text><rect x="408" y="18" width="329" height="150" rx="8" fill="#f1f7f3" stroke="#a9cbb8"/><text x="572" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="#245b43">Heap</text><rect x="445" y="60" width="255" height="78" rx="6" fill="#fff" stroke="#8fb8a0"/><text x="572" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#245b43">User object</text><text x="572" y="106" text-anchor="middle" font-size="11" fill="#506477">ID = 42 · Name = "An"</text><text x="572" y="125" text-anchor="middle" font-size="9" fill="#718091">caller vẫn giữ reference</text><text x="380" y="185" text-anchor="middle" font-size="10" fill="#718091">Object còn reachable nên GC chưa thể thu hồi.</text></svg><figcaption>Hình 9. Lifetime của heap object có thể dài hơn function đã tạo ra nó.</figcaption></figure>
+
+<h3>5. Pointer có đồng nghĩa với Heap không?</h3>
+<p><strong>Không.</strong> Pointer chỉ là một value chứa địa chỉ. Nó không tự quyết định object nằm trên Stack hay Heap.</p>
+<table><thead><tr><th>Code</th><th>Ý nghĩa</th><th>Không thể kết luận</th></tr></thead><tbody>
+<tr><td><code>p := &amp;x</code></td><td>Lấy địa chỉ x và lưu vào p.</td><td>x chắc chắn ở Heap.</td></tr>
+<tr><td><code>p := new(User)</code></td><td>Tạo pointer tới zero-valued User.</td><td>Allocation chắc chắn ở Heap; compiler có thể tối ưu nếu an toàn.</td></tr>
+<tr><td><code>return &amp;x</code></td><td>Trả pointer tới x cho caller.</td><td>Đây là dangling pointer như lỗi thường gặp trong C.</td></tr>
+<tr><td><code>var x User</code></td><td>Khai báo value kiểu User.</td><td>x chắc chắn ở Stack; context sử dụng mới quan trọng.</td></tr>
+</tbody></table>
+<p>Trong Go, bạn không cần tự chuyển local variable lên Heap bằng mẹo cú pháp để tránh dangling pointer. Compiler phải giữ semantics đúng và chọn cách lưu trữ phù hợp.</p>
+
+<h3>6. Escape analysis: compiler quyết định bằng cách nào?</h3>
+<p><strong>Escape analysis (phân tích escape)</strong> là phân tích tĩnh của compiler nhằm tìm hiểu liệu value hoặc reference tới nó có thể thoát khỏi lifetime hiện tại hay không. Nếu compiler chứng minh object chỉ cần sống trong phạm vi stack frame, nó có thể đặt object trên stack hoặc áp dụng tối ưu khác. Nếu object cần sống lâu hơn hoặc compiler không chứng minh được an toàn, object có thể được cấp phát trên Heap.</p>
+<p>Đây là các tình huống thường gặp, không phải bộ luật tuyệt đối. Kết quả phụ thuộc Go version, inlining, call graph, kích thước object và tối ưu hóa.</p>
+<h4>Ví dụ hoàn chỉnh: local value, return pointer và global reference</h4>
+<div class="codebox"><div class="codehead"><span>stack-or-heap.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+type User struct {
+    ID   int
+    Name string
+}
+
+//go:noinline
+func localOnly(id int) int {
+    user := User{ID: id, Name: "local"}
+    return user.ID
+}
+
+//go:noinline
+func returnPointer(id int) *User {
+    user := User{ID: id, Name: "returned"}
+    return &amp;user
+}
+
+var globalUser *User
+
+//go:noinline
+func storeGlobal(id int) {
+    user := &amp;User{ID: id, Name: "global"}
+    globalUser = user
+}
+
+func main() {
+    fmt.Println("local:", localOnly(41))
+    returned := returnPointer(42)
+    fmt.Println("returned:", returned.ID, returned.Name)
+    storeGlobal(43)
+    fmt.Println("global:", globalUser.ID, globalUser.Name)
+}</code></pre><div class="output">Kết quả mong đợi
+local: 41
+returned: 42 returned
+global: 43 global</div></div>
+<ul><li><code>localOnly</code>: user chỉ được dùng trong hàm. Compiler có thể giữ value trên stack, trong register hoặc loại bỏ object logic nếu tối ưu được.</li><li><code>returnPointer</code>: caller dùng pointer sau khi hàm kết thúc. Trong ví dụ không inline này, compiler thường báo user escapes to heap.</li><li><code>storeGlobal</code>: globalUser giữ pointer sau khi hàm return; object phải sống độc lập với frame và thường escape ra Heap.</li></ul>
+<div class="callout warning"><strong>Vì sao có <code>//go:noinline</code>?</strong><br>Directive này giảm ảnh hưởng của inlining khi quan sát escape analysis. Trong production, không thêm nó chỉ để ép allocation. Nếu compiler inline hàm và nhìn thấy caller, nó có thể chứng minh object không cần thoát và thay đổi quyết định allocation mà không đổi semantics.</div>
+<h4>Kiểm tra quyết định của compiler</h4>
+<div class="codebox"><div class="codehead"><span>Terminal</span><button class="copy">Sao chép mã</button></div><pre><code>go version
+go build -gcflags="-m=2" .
+
+# Phân tích cả dependency (log có thể rất dài):
+go build -gcflags="all=-m=2" .</code></pre></div>
+<p>Tìm thông báo như <code>does not escape</code>, <code>escapes to heap</code>, <code>moved to heap</code> hoặc thông tin inlining. Đây là diagnostic của compiler, không phải API ổn định để test production phụ thuộc vào. Đổi code, inlining hoặc Go version có thể làm log thay đổi.</p>
+
+<h3>7. Use case trong backend Go</h3>
+<h4>Use case 1 — trả object cho caller</h4>
+<div class="codebox"><div class="codehead"><span>factory.go</span><button class="copy">Sao chép mã</button></div><pre><code>type Config struct {
+    Port int
+}
+
+func LoadConfig() *Config {
+    config := Config{Port: 8080}
+    return &amp;config
+}</code></pre></div>
+<p>Code này hợp lệ. Bạn không cần C malloc hay biến config thành global. Compiler bảo đảm pointer hợp lệ. Quyết định API dùng <code>*Config</code> hay <code>Config</code> nên dựa trên ownership, mutability, identity và semantics — không chỉ nhằm tránh Heap.</p>
+<h4>Use case 2 — cache hoặc registry giữ object lâu dài</h4>
+<div class="codebox"><div class="codehead"><span>cache-lifetime.go</span><button class="copy">Sao chép mã</button></div><pre><code>type User struct {
+    ID   int64
+    Name string
+}
+
+var userCache = make(map[int64]*User)
+
+func cacheUser(id int64, name string) {
+    user := &amp;User{ID: id, Name: name}
+    userCache[id] = user
+}</code></pre></div>
+<p>Map giữ pointer nên User còn reachable sau khi <code>cacheUser</code> return. Nhưng cache production cần TTL, eviction hoặc giới hạn dung lượng; GC không thể thu hồi object mà map vẫn giữ reference.</p>
+<h4>Use case 3 — closure hoặc goroutine tiếp tục sử dụng dữ liệu</h4>
+<div class="codebox"><div class="codehead"><span>closure-lifetime.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func makeCounter() func() int {
+    count := 0
+    return func() int {
+        count++
+        return count
+    }
+}
+
+func main() {
+    next := makeCounter()
+    fmt.Println(next()) // 1
+    fmt.Println(next()) // 2
+    fmt.Println(next()) // 3
+}</code></pre><div class="output">Kết quả mong đợi
+1
+2
+3</div></div>
+<p>makeCounter đã return nhưng closure vẫn cần giữ count. Compiler lưu state theo lifetime của closure. Không suy luận rằng mọi biến capture đều luôn tạo một heap allocation riêng; closure environment và biến capture có thể được tối ưu khác nhau.</p>
+<p>Goroutine còn sống và bị block có thể giữ reference trong stack, khiến object Heap vẫn reachable. Đây là một nguyên nhân quan trọng của memory leak dạng goroutine leak.</p>
+<h4>Use case 4 — slice nhỏ giữ backing array lớn</h4>
+<div class="codebox"><div class="codehead"><span>slice-retention.go</span><button class="copy">Sao chép mã</button></div><pre><code>package main
+
+import "fmt"
+
+func keepSmallPart(buffer []byte) []byte {
+    return buffer[:16]
+}
+
+func detachSmallPart(buffer []byte) []byte {
+    result := make([]byte, 16)
+    copy(result, buffer[:16])
+    return result
+}
+
+func main() {
+    large := make([]byte, 8&lt;&lt;20) // 8 MiB
+    view := keepSmallPart(large)
+    detached := detachSmallPart(large)
+
+    fmt.Println("view len/cap:", len(view), cap(view))
+    fmt.Println("copy len/cap:", len(detached), cap(detached))
+}</code></pre><div class="output">Kết quả mong đợi
+view len/cap: 16 8388608
+copy len/cap: 16 16</div></div>
+<p><code>view</code> có len 16 nhưng vẫn tham chiếu backing array 8 MiB. Nếu view được giữ lâu trong cache hoặc struct, toàn bộ backing array có thể còn reachable. Bản copy tạo storage riêng, giúp array gốc được GC thu hồi khi không còn reference khác.</p>
+<div class="callout warning"><strong>Production pitfall:</strong> thường gặp khi parse file, xử lý HTTP payload, token, log line hoặc binary protocol. Cân nhắc clone phần nhỏ cần giữ lâu; đừng clone mọi slice máy móc vì copy cũng tốn CPU và allocation.</div>
+
+<h3>8. Edge case cần hiểu khi debug production</h3>
+<table><thead><tr><th>Tình huống</th><th>Điều thực sự xảy ra</th><th>Cách xử lý</th></tr></thead><tbody>
+<tr><td>Return pointer tới local</td><td>Hợp lệ; compiler giữ object sống đủ lâu, thường bằng Heap nếu cần.</td><td>Không dùng mẹo global/unsafe để né; xem escape log khi tối ưu.</td></tr>
+<tr><td>Closure capture local</td><td>Closure có thể được gọi sau khi function cha return; captured state cần sống theo closure.</td><td>Xem ai giữ closure và lúc nào reference được giải phóng.</td></tr>
+<tr><td>Goroutine bị block</td><td>Stack goroutine có thể giữ pointer tới heap object.</td><td>Thiết kế cancellation, channel lifecycle, worker shutdown và chờ goroutine kết thúc.</td></tr>
+<tr><td>Subslice của buffer lớn</td><td>Slice nhỏ vẫn giữ backing array lớn reachable.</td><td>Clone phần cần giữ lâu nếu lợi ích bộ nhớ lớn hơn chi phí copy.</td></tr>
+<tr><td>Local array lớn hoặc size động</td><td>Compiler có thể không đặt storage trên stack; allocation có thể đi Heap.</td><td>Đọc escape log và profile; tránh buffer khổng lồ theo từng request.</td></tr>
+<tr><td>Đệ quy sâu</td><td>Stack grow không vô hạn; vẫn có thể stack overflow.</td><td>Giới hạn depth/input, chuyển sang vòng lặp hoặc thuật toán có memory bound.</td></tr>
+<tr><td>Lưu địa chỉ trong uintptr</td><td>uintptr là số nguyên, không phải reference được GC quản lý như pointer thông thường.</td><td>Không giữ uintptr thay cho pointer; tuân thủ quy tắc package unsafe.</td></tr>
+<tr><td>CGO giữ Go pointer</td><td>Có quy tắc nghiêm ngặt về thời gian và cách C giữ Go pointer.</td><td>Đọc cgo pointer rules và thiết kế wrapper ownership rõ ràng.</td></tr>
+</tbody></table>
+
+<h3>9. Production checklist: nên làm và không nên làm</h3>
+<p>Mục tiêu không phải “đẩy tất cả lên Stack”. Mục tiêu là giữ lifetime và ownership đúng, sau đó đo allocation nào thực sự ảnh hưởng CPU, GC, memory footprint hoặc tail latency.</p>
+<h4>Nên làm</h4>
+<ul><li><strong>Để compiler tối ưu:</strong> viết code rõ ràng; dùng value/pointer theo semantics, không đoán stack placement chỉ từ cú pháp.</li><li><strong>Giữ object đúng lifetime:</strong> không giữ request data trong cache, global hoặc goroutine lâu hơn cần thiết.</li><li><strong>Đặt giới hạn cache và worker:</strong> TTL, eviction, bounded queue, cancellation và shutdown phải rõ ràng.</li><li><strong>Profile allocation:</strong> dùng benchmark <code>-benchmem</code>, memory profile và CPU profile để tìm hot path.</li><li><strong>Clone dữ liệu nhỏ khi cần tách buffer lớn:</strong> nhất là khi dữ liệu nhỏ được giữ lâu hơn request/parser buffer.</li><li><strong>Quản lý goroutine lifecycle:</strong> mỗi goroutine cần điều kiện kết thúc hoặc owner chịu trách nhiệm chờ nó.</li></ul>
+<h4>Không nên làm</h4>
+<ul><li>Không đổi mọi receiver sang pointer vì nghĩ pointer luôn nhanh hơn.</li><li>Không dùng <code>sync.Pool</code> như cache hoặc nơi giữ object phải còn tồn tại; Pool có thể loại bỏ item bất cứ lúc nào.</li><li>Không pool object nhỏ khi chưa đo lợi ích; pool làm tăng độ phức tạp reset state, ownership và nguy cơ dùng lại dữ liệu cũ.</li><li>Không dùng global để “tránh escape”; điều đó có thể biến allocation thành memory retention khó kiểm soát.</li><li>Không phụ thuộc output cụ thể của <code>-gcflags=-m</code> trong test production; diagnostic có thể đổi theo compiler.</li></ul>
+<h4>Quy trình điều tra allocation</h4>
+<div class="codebox"><div class="codehead"><span>Terminal · benchmark và profile</span><button class="copy">Sao chép mã</button></div><pre><code># Đo allocation trong benchmark
+go test ./... -bench=. -benchmem -count=5
+
+# Tạo CPU và memory profile từ package benchmark
+go test ./path/to/package -bench=. -benchmem \
+  -cpuprofile=cpu.out -memprofile=mem.out
+
+# Mở profile
+go tool pprof mem.out
+go tool pprof cpu.out
+
+# Xem compiler allocation decisions
+go build -gcflags="-m=2" ./path/to/package</code></pre></div>
+<p>Phân biệt <strong>alloc_space</strong> (tổng byte đã cấp phát trong khoảng profile) với <strong>inuse_space</strong> (heap còn đang dùng tại thời điểm profile). alloc_space cao nhưng inuse_space ổn định là vấn đề khác với inuse_space tăng liên tục do giữ object lâu.</p>
+<p>So sánh cùng workload, Go version, cấu hình và nhiều lần chạy. Với server, xem thêm latency p95/p99, request rate và GC metrics. Giảm allocation không có ý nghĩa nếu đổi lại tăng lock contention hoặc copy dữ liệu lớn.</p>
+
+<h3>10. So sánh với Node.js/V8: cùng khái niệm, khác cơ chế</h3>
+<table><thead><tr><th>Khía cạnh</th><th>Go</th><th>Node.js / V8</th></tr></thead><tbody>
+<tr><td>Execution stack</td><td>Mỗi goroutine có user stack riêng; stack có thể grow/shrink.</td><td>JavaScript chạy trên execution stack của isolate/thread; Node còn có libuv và các thread ở tầng runtime.</td></tr>
+<tr><td>Heap</td><td>Go runtime quản lý heap và tracing GC; compiler phân tích placement.</td><td>V8 quản lý heap JavaScript và GC; object representation/optimization có thể đổi theo runtime profile.</td></tr>
+<tr><td>Escape/allocation</td><td>Go compiler có escape analysis và diagnostics để xem quyết định.</td><td>V8 có runtime/JIT optimization; không có một lệnh tương đương trực tiếp Go escape analysis.</td></tr>
+<tr><td>Quyền kiểm soát</td><td>Lập trình viên điều khiển semantics, ownership, copy và lifetime; không ép stack/heap trực tiếp bằng cú pháp thông thường.</td><td>JavaScript không có API chuẩn để chỉ định object nằm trên stack hay heap.</td></tr>
+<tr><td>Điểm chung</td><td colspan="2">Không được dựa vào địa chỉ vật lý cố định hoặc layout object nội bộ. Tối ưu chỉ hợp lệ khi hành vi quan sát được vẫn đúng.</td></tr>
+</tbody></table>
+<p>GC của Go cần quét goroutine stacks như một phần tập roots để tìm reference tới heap object. Vì vậy goroutine còn sống và bị block có thể gián tiếp giữ heap object sống. V8 cũng có nhiều dạng biểu diễn và tối ưu hóa; không thể mô tả mọi JavaScript value bằng một sơ đồ object cố định.</p>
+
+<h3>11. Mô hình tư duy cuối cùng</h3>
+<div class="callout"><strong>Stack:</strong> trạng thái của lần thực thi này cần tồn tại trong bao lâu?<br><strong>Heap:</strong> object nào cần sống độc lập với một stack frame và còn reachable từ đâu?<br><strong>Escape analysis:</strong> compiler có chứng minh được object không cần thoát khỏi lifetime hiện tại không?<br><strong>Garbage Collector:</strong> object nào trên Heap không còn reachable và có thể thu hồi?</div>
+
+<h3>12. Bài tập tự kiểm tra</h3>
+<ol><li>Một hàm tạo User rồi trả <code>&amp;user</code>. Vì sao code vẫn an toàn sau khi hàm return? Compiler phải bảo đảm điều gì?</li><li>Hàm chỉ đọc field của struct local rồi return số nguyên: vì sao object có thể không cần Heap?</li><li>Closure trả về từ factory tiếp tục tăng biến local sau khi factory return. State đó cần lifetime thế nào?</li><li>Goroutine bị block trên channel nhưng giữ pointer tới buffer 20 MiB. Vì sao buffer chưa được GC thu hồi? Cần sửa lifecycle ở đâu?</li><li>Service chỉ cache 20 byte đầu của payload 10 MiB. Có nguy cơ gì? Khi nào nên copy 20 byte đó?</li><li>Benchmark cho thấy allocs/op cao. Vì sao chưa đủ cơ sở để thêm <code>sync.Pool</code>?</li></ol>
+
+<h3>13. Go vs Node.js — Điều cần hiểu sau bài học</h3>
+<ol><li>Go có user stack riêng cho từng goroutine; stack goroutine có thể grow/shrink và được runtime quản lý.</li><li>Pointer không đồng nghĩa với Heap; placement phụ thuộc lifetime và compiler analysis.</li><li>Trả pointer tới local variable là hợp lệ; compiler phải giữ object sống đủ lâu.</li><li>Heap object được thu hồi khi không còn reachable, không phải ngay khi hàm tạo ra nó return. Goroutine leak và subslice retention có thể giữ object sống ngoài dự kiến.</li><li>Go escape analysis là compiler analysis; tối ưu allocation của V8 là runtime/JIT-driven và không có phép tương đương một-một.</li></ol>
+<p><strong>Câu hỏi tư duy:</strong> Một endpoint chỉ giữ 20 byte đầu của payload 10 MiB trong cache. Quan trọng hơn là biến local nằm ở Stack hay backing array nào còn reachable sau khi request kết thúc? Hãy giải thích và đề xuất cách xử lý production.</p>
+
+<h3>Tài liệu chính thức để đào sâu</h3>
+<ul><li><a href="https://go.dev/doc/gc-guide" target="_blank" rel="noreferrer">A Guide to the Go Garbage Collector</a> — GC roots, allocation và escape analysis.</li><li><a href="https://go.dev/src/runtime/HACKING" target="_blank" rel="noreferrer">Go runtime HACKING — Stacks</a> — user stack của goroutine, stack grow/shrink và system stack.</li><li><a href="https://go.dev/src/runtime/stack.go" target="_blank" rel="noreferrer">Go runtime source — stack.go</a> — implementation stack growth/copy.</li><li><a href="https://go.dev/blog/allocation-optimizations" target="_blank" rel="noreferrer">Allocating on the Stack</a> — tối ưu stack allocation gần đây.</li><li><a href="https://go.dev/doc/devel/release" target="_blank" rel="noreferrer">Go Release History</a> — đối chiếu toolchain version khi đọc implementation detail.</li></ul>
 </section>
 <section id="escape">
 <h2>06 · Phân tích escape và quyết định của trình biên dịch</h2>
